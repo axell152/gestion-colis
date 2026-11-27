@@ -11,7 +11,7 @@ export default async function HistoriqueInventaireDetailPage({
 }) {
   const inventaire = await prisma.inventaireTournant.findUnique({
     where: { id: params.id },
-    include: { lignes: true },
+    include: { lignes: { orderBy: { id: 'asc' } } },
   })
 
   if (!inventaire) {
