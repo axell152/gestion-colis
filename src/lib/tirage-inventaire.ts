@@ -60,18 +60,27 @@ export function choisirFamilles<T extends { code: string }>(
     else parFamille.set(famille, [ref])
   }
 
+  const dernierParFamille = new Map<string, Date>()
   const jamais: string[] = []
   const anciennes: string[] = []
   const recentes: string[] = []
-  for (const famille of parFamille.keys()) {
-    const dernier = dernierPassage.get(famille)
+  for (const [famille, declinaisons] of parFamille) {
+    // Compatibilité : avant la correction de la règle de famille, certains produits
+    // (ex. EPP3D29A) étaient enregistrés dans l'historique sous leur code complet.
+    // On en tient compte pour ne pas les considérer comme "jamais comptés".
+    let dernier = dernierPassage.get(famille)
+    for (const d of declinaisons) {
+      const ancien = dernierPassage.get(d.code)
+      if (ancien && (!dernier || ancien > dernier)) dernier = ancien
+    }
+    if (dernier) dernierParFamille.set(famille, dernier)
     if (!dernier) jamais.push(famille)
     else if (dernier < seuil) anciennes.push(famille)
     else recentes.push(famille)
   }
 
   recentes.sort(
-    (a, b) => dernierPassage.get(a)!.getTime() - dernierPassage.get(b)!.getTime()
+    (a, b) => dernierParFamille.get(a)!.getTime() - dernierParFamille.get(b)!.getTime()
   )
 
   const ordre = [...melanger(jamais, random), ...melanger(anciennes, random), ...recentes]
