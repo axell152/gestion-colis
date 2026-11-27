@@ -7,6 +7,11 @@ import { revalidatePath } from 'next/cache'
 const NB_LIGNES_MAX = 10
 const MOIS_ANTI_REPETITION = 6
 
+// Les lignes sont toujours renvoyées dans l'ordre de création (= ordre du tirage, puis ajouts manuels).
+// Sans tri explicite, PostgreSQL les renvoie dans l'ordre physique, qui change dès qu'une ligne est
+// modifiée : les lignes sautaient de place après chaque saisie de quantité.
+const LIGNES_ORDONNEES = { lignes: { orderBy: { id: 'asc' as const } } }
+
 /**
  * Génère l'inventaire tournant. Port de la macro VBA `GenererInventaire`, avec une différence :
  * la règle des 6 mois est une PRÉFÉRENCE et non plus un blocage.
@@ -55,7 +60,7 @@ export async function genererInventaire() {
           })),
         },
       },
-      include: { lignes: true },
+      include: LIGNES_ORDONNEES,
     }),
     prisma.familleHistorique.createMany({
       data: familles.map((famille) => ({ famille })),
@@ -69,14 +74,14 @@ export async function genererInventaire() {
 export async function dernierInventaire() {
   return prisma.inventaireTournant.findFirst({
     orderBy: { date: 'desc' },
-    include: { lignes: true },
+    include: LIGNES_ORDONNEES,
   })
 }
 
 export async function historiqueInventaires() {
   return prisma.inventaireTournant.findMany({
     orderBy: { date: 'desc' },
-    include: { lignes: true },
+    include: LIGNES_ORDONNEES,
   })
 }
 
@@ -97,13 +102,13 @@ export async function ajouterLigneManuelle(codeSaisi: string) {
   // (permet de démarrer un inventaire 100% manuel, sans tirage aléatoire).
   let inventaire = await prisma.inventaireTournant.findFirst({
     orderBy: { date: 'desc' },
-    include: { lignes: true },
+    include: LIGNES_ORDONNEES,
   })
 
   if (!inventaire) {
     inventaire = await prisma.inventaireTournant.create({
       data: {},
-      include: { lignes: true },
+      include: LIGNES_ORDONNEES,
     })
   }
 
