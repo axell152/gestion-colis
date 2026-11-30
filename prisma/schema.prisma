@@ -83,6 +83,7 @@ model User {
   name      String
   email     String?  @unique
   role      Role    @default(PREPARATEUR)
+  actif     Boolean @default(true) // false = personne retirée des listes, mais conservée pour l'historique
   mouvements Mouvement[]
 }
 

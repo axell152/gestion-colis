@@ -137,7 +137,7 @@ export async function nouvelInventaireManuel() {
 }
 
 export async function listerUtilisateurs() {
-  return prisma.user.findMany({ orderBy: { name: 'asc' } })
+  return prisma.user.findMany({ where: { actif: true }, orderBy: { name: 'asc' } })
 }
 
 export async function definirCompteur(inventaireId: string, nom: string) {

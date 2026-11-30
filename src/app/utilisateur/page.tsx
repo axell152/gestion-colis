@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import FormulaireUtilisateur from './FormulaireUtilisateur'
 import FormulaireReference from './FormulaireReference'
 import RechercheReferences from './RechercheReferences'
+import ListeUtilisateurs from './ListeUtilisateurs'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,45 +17,11 @@ export default async function UtilisateursPage() {
     <main style={{ padding: 24 }}>
       <h1 className="text-xl font-semibold text-[#1A1A1A]">Utilisateurs</h1>
 
-      <table
-        style={{
-          borderCollapse: 'collapse',
-          width: '100%',
-          marginTop: 16,
-        }}
-      >
-        <thead>
-          <tr>
-            {['Nom', 'Rôle'].map((h) => (
-              <th
-                key={h}
-                style={{
-                  textAlign: 'left',
-                  borderBottom: '2px solid #333',
-                  padding: 8,
-                }}
-              >
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
+      <ListeUtilisateurs
+        utilisateurs={utilisateurs.map((u) => ({ id: u.id, name: u.name, role: u.role, actif: u.actif }))}
+      />
 
-        <tbody>
-          {utilisateurs.map((u) => (
-            <tr key={u.id}>
-              <td style={{ padding: 8, borderBottom: '1px solid #ddd' }}>
-                {u.name}
-              </td>
-
-              <td style={{ padding: 8, borderBottom: '1px solid #ddd' }}>
-                {u.role}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      
+      <h2 className="text-base font-semibold text-[#1A1A1A] mt-8">Ajouter une personne</h2>
     <FormulaireUtilisateur />
 
       <section className="mt-10">

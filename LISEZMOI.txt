@@ -1,0 +1,50 @@
+FICHIERS A TELEVERSER SUR GITHUB (depot gestion-colis)
+=======================================================
+Les dossiers de ce zip reprennent ceux du depot : chaque fichier va au meme chemin sur GitHub.
+Faites un SEUL commit avec tout.
+
+NOUVEAUX (7)
+  prisma/references-inventaire-saint-priest.json
+      catalogue des 797 références de Saint-Priest
+  src/app/utilisateur/FormulaireReference.tsx
+      formulaire d'ajout de référence
+  src/app/utilisateur/ListeUtilisateurs.tsx
+      liste des personnes modifiable / supprimable
+  src/app/utilisateur/RechercheReferences.tsx
+      recherche + modification des références
+  src/lib/reference-actions.ts
+      ajout / recherche / modification des références
+  src/lib/tirage-inventaire.ts
+      logique du tirage d'inventaire (sans blocage)
+  src/lib/utilisateur-actions.ts
+      modification / suppression / réactivation des personnes
+
+A REMPLACER (10)
+  prisma/schema.prisma
+      ajoute la catégorie "Autre" et le champ "actif" des personnes (modifie la base au déploiement)
+  src/app/api/seed-inventaire/route.ts
+      import du catalogue selon le site
+  src/app/dispatch/ExportExcel.tsx
+      feuille "Autre"
+  src/app/inventaire/BoutonGenerer.tsx
+      message quand des familles sont proposées en avance
+  src/app/inventaire/historique/[id]/page.tsx
+      ordre stable des lignes (le dossier s'appelle bien [id])
+  src/app/mobile/page.tsx
+      la page de connexion n'affiche que les personnes actives
+  src/app/utilisateur/page.tsx
+      page Utilisateurs : personnes + catalogue des références
+  src/lib/famille.ts
+      règle de famille corrigée (EPP3D, I10PDL...)
+  src/lib/finition.ts
+      finition "Autre" pour les codes finissant par une autre lettre
+  src/lib/inventaire-actions.ts
+      tirage sans blocage, ordre stable des lignes, liste des personnes actives
+
+NE PAS TOUCHER : prisma/references-inventaire.json (catalogue Graveson, inchange).
+
+VERCEL - projet SAINT-PRIEST uniquement :
+  SITE_INVENTAIRE = saint-priest
+  SEED_SECRET     = un mot de passe simple (lettres et chiffres)
+Puis redeployer et ouvrir :
+  https://ADRESSE-SAINT-PRIEST.vercel.app/api/seed-inventaire?secret=VOTRE_SECRET

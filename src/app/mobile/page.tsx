@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function MobilePage() {
   const utilisateurs = await prisma.user.findMany({
+    where: { actif: true },
     orderBy: {
       name: 'asc',
     },
