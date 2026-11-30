@@ -18,9 +18,10 @@ const COULEURS_FINITION: Record<FinitionCode, string> = {
   G: 'FFC00000', // Gris → rouge
   A: 'FFFFC000', // Anodisé → jaune
   N: 'FF005B9E', // Noir → bleu
+  X: 'FF7F7F7F', // Autre → gris foncé
 }
 
-const TEXTE_BLANC: FinitionCode[] = ['E', 'B', 'G', 'N']
+const TEXTE_BLANC: FinitionCode[] = ['E', 'B', 'G', 'N', 'X']
 const COULEUR_ENTETE = 'FF005B9E'
 
 async function chargerImage(url: string) {

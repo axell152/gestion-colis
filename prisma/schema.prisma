@@ -34,6 +34,7 @@ enum Finition {
   G // Gris
   A // Anodisé
   N // Noir
+  X // Autre (code finissant par une autre lettre : EPECA4LU, etc.)
 }
 
 // Table de correspondance CODE -> LIBELLE, importée depuis le fichier Excel existant

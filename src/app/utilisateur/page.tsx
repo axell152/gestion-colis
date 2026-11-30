@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import FormulaireUtilisateur from './FormulaireUtilisateur'
+import FormulaireReference from './FormulaireReference'
+import RechercheReferences from './RechercheReferences'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,7 +55,21 @@ export default async function UtilisateursPage() {
         </tbody>
       </table>
       
-    <FormulaireUtilisateur />  
+    <FormulaireUtilisateur />
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold text-[#1A1A1A]">Catalogue des références</h2>
+        <p className="text-sm text-[#ADA695] mt-1">
+          Les références servent à l&apos;entrée des colis (désignation) et à l&apos;inventaire tournant (si un
+          emplacement est renseigné).
+        </p>
+
+        <h3 className="text-base font-semibold text-[#1A1A1A] mt-6">Ajouter une référence</h3>
+        <FormulaireReference />
+
+        <h3 className="text-base font-semibold text-[#1A1A1A] mt-8">Modifier une référence</h3>
+        <RechercheReferences />
+      </section>
     </main>
   )
 }
