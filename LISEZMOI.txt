@@ -3,9 +3,11 @@ FICHIERS A TELEVERSER SUR GITHUB (depot gestion-colis)
 Les dossiers de ce zip reprennent ceux du depot : chaque fichier va au meme chemin sur GitHub.
 Faites un SEUL commit avec tout.
 
-NOUVEAUX (7)
+NOUVEAUX (8)
   prisma/references-inventaire-saint-priest.json
       catalogue des 797 références de Saint-Priest
+  src/app/historique/BoutonAnnulerSortie.tsx
+      bouton « Annuler la sortie » dans l'historique
   src/app/utilisateur/FormulaireReference.tsx
       formulaire d'ajout de référence
   src/app/utilisateur/ListeUtilisateurs.tsx
@@ -19,21 +21,27 @@ NOUVEAUX (7)
   src/lib/utilisateur-actions.ts
       modification / suppression / réactivation des personnes
 
-A REMPLACER (10)
+A REMPLACER (13)
   prisma/schema.prisma
-      ajoute la catégorie "Autre" et le champ "actif" des personnes (modifie la base au déploiement)
+      ajoute : catégorie "Autre", champ "actif" des personnes, mouvement "Sortie annulée" (modifie la base au déploiement, sans toucher aux données)
   src/app/api/seed-inventaire/route.ts
       import du catalogue selon le site
   src/app/dispatch/ExportExcel.tsx
       feuille "Autre"
+  src/app/historique/page.tsx
+      type « Sortie annulée » + bouton d'annulation sur la dernière sortie d'un colis
   src/app/inventaire/BoutonGenerer.tsx
       message quand des familles sont proposées en avance
   src/app/inventaire/historique/[id]/page.tsx
       ordre stable des lignes (le dossier s'appelle bien [id])
   src/app/mobile/page.tsx
       la page de connexion n'affiche que les personnes actives
+  src/app/sortie/page.tsx
+      bouton « Erreur ? Annuler la sortie » juste après une sortie
   src/app/utilisateur/page.tsx
       page Utilisateurs : personnes + catalogue des références
+  src/lib/colis-actions.ts
+      nouvelle action « annuler une sortie » (avec trace)
   src/lib/famille.ts
       règle de famille corrigée (EPP3D, I10PDL...)
   src/lib/finition.ts

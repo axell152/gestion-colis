@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { sortirColis, rechercherColisParNumero } from '@/lib/colis-actions'
+import { sortirColis, annulerSortie, rechercherColisParNumero } from '@/lib/colis-actions'
 import UtilisateurActuel from '@/app/components/UtilisateurActuel'
 
 const champClass =
@@ -15,6 +15,7 @@ export default function SortiePage() {
   const [recherche, setRecherche] = useState(false)
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; texte: string } | null>(null)
   const [utilisateurId, setUtilisateurId] = useState('')
+  const [derniereSortie, setDerniereSortie] = useState<string | null>(null)
 
   useEffect(() => {
     const id = localStorage.getItem('utilisateurId')
@@ -28,6 +29,7 @@ export default function SortiePage() {
     setNumeroColis(valeur.toUpperCase())
     setColisTrouve(null)
     setMessage(null)
+    setDerniereSortie(null)
   }
 
   async function onVerifier() {
@@ -61,8 +63,23 @@ export default function SortiePage() {
     }
 
     setMessage({ type: 'ok', texte: `Colis ${numeroColis} sorti du stock.` })
+    setDerniereSortie(numeroColis)
     setNumeroColis('')
     setColisTrouve(null)
+  }
+
+  async function onAnnuler() {
+    if (!derniereSortie) return
+
+    const result = await annulerSortie({ numeroColis: derniereSortie, utilisateurId })
+
+    if (!result.success) {
+      setMessage({ type: 'error', texte: result.message ?? 'Erreur inconnue' })
+      return
+    }
+
+    setMessage({ type: 'ok', texte: `Sortie du colis ${derniereSortie} annulée : il est de nouveau en stock.` })
+    setDerniereSortie(null)
   }
 
   return (
@@ -106,6 +123,15 @@ export default function SortiePage() {
 
       {message && (
         <p className={`mt-4 text-sm ${message.type === 'ok' ? 'text-green-700' : 'text-red-700'}`}>{message.texte}</p>
+      )}
+
+      {derniereSortie && message?.type === 'ok' && (
+        <button
+          onClick={onAnnuler}
+          className="w-full mt-3 py-3 rounded-xl border border-[#C00000] text-[#C00000] bg-white font-semibold text-base active:scale-[0.98] transition"
+        >
+          Erreur ? Annuler la sortie de {derniereSortie}
+        </button>
       )}
     </main>
   )

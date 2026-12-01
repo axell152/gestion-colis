@@ -26,6 +26,7 @@ enum TypeMouvement {
   DEPLACEMENT
   AJUSTEMENT
   MODIFICATION_CODE
+  ANNULATION_SORTIE // sortie annulée : le colis est remis en stock (trace conservée)
 }
 
 enum Finition {

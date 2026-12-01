@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import ChampCode from './ChampCode'
+import BoutonAnnulerSortie from './BoutonAnnulerSortie'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +10,7 @@ const LABEL_TYPE: Record<string, string> = {
   DEPLACEMENT: 'Déplacement',
   AJUSTEMENT: 'Ajustement',
   MODIFICATION_CODE: 'Modification Code',
+  ANNULATION_SORTIE: 'Sortie annulée',
 }
 
 const champClass =
@@ -64,6 +66,24 @@ export default async function HistoriquePage({
     include: { colis: true, utilisateur: true },
   })
 
+  // Le bouton « Annuler la sortie » n'apparaît que sur la sortie qui est le DERNIER mouvement
+  // d'un colis toujours sorti (sinon une ancienne sortie pourrait sembler annulable).
+  const colisSortis = Array.from(
+    new Set(mouvements.filter((m) => m.type === 'SORTIE' && m.colis.statut === 'SORTI').map((m) => m.colisId))
+  )
+  const derniers = colisSortis.length
+    ? await prisma.mouvement.groupBy({
+        by: ['colisId'],
+        where: { colisId: { in: colisSortis } },
+        _max: { date: true },
+      })
+    : []
+  const dernierParColis = new Map(derniers.map((d) => [d.colisId, d._max.date?.getTime()]))
+  const sortieAnnulable = (m: (typeof mouvements)[number]) =>
+    m.type === 'SORTIE' &&
+    m.colis.statut === 'SORTI' &&
+    dernierParColis.get(m.colisId) === m.date.getTime()
+
 function detailMouvement(m: (typeof mouvements)[number]) {
     switch (m.type) {
       case 'ENTREE':
@@ -76,6 +96,8 @@ function detailMouvement(m: (typeof mouvements)[number]) {
         return `${m.quantiteAvant} → ${m.quantiteApres}`
       case 'MODIFICATION_CODE':
         return `${m.referenceAvant} → ${m.referenceApres}`
+      case 'ANNULATION_SORTIE':
+        return `Remis en stock (${m.emplacementApres})`
       default:
         return '—'
     }
@@ -110,6 +132,7 @@ function detailMouvement(m: (typeof mouvements)[number]) {
             <option value="DEPLACEMENT">Déplacement</option>
             <option value="AJUSTEMENT">Ajustement</option>
             <option value="MODIFICATION_CODE">Modification référence</option>
+            <option value="ANNULATION_SORTIE">Sortie annulée</option>
           </select>
 
           <select
@@ -193,6 +216,11 @@ function detailMouvement(m: (typeof mouvements)[number]) {
 
                  <td style={{ borderBottom: '1px solid #ddd', padding: 8 }}>
                     {detailMouvement(m)}
+                    {sortieAnnulable(m) && (
+                      <div className="mt-2">
+                        <BoutonAnnulerSortie numeroColis={m.colis.numeroColis} />
+                      </div>
+                    )}
                  </td>
 
                 <td style={{ borderBottom: '1px solid #ddd', padding: 8 }}>

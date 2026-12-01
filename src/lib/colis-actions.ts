@@ -208,6 +208,55 @@ export async function sortirColis(input: {
   }
 }
 
+/**
+ * Annule la sortie d'un colis : il repasse EN_STOCK avec sa quantité et son emplacement d'origine
+ * (une sortie ne les modifie jamais). La sortie d'origine est conservée dans l'historique et un
+ * mouvement ANNULATION_SORTIE est ajouté avec le nom de la personne : rien n'est supprimé.
+ */
+export async function annulerSortie(input: {
+  numeroColis: string
+  utilisateurId: string
+}) {
+  const numeroColis = normaliserTexte(input.numeroColis)
+
+  if (!input.utilisateurId) {
+    return { success: false, message: 'Utilisateur non identifié : sélectionne-le sur /mobile.' }
+  }
+
+  const colis = await prisma.colis.findUnique({ where: { numeroColis } })
+
+  if (!colis) {
+    return { success: false, message: `Le colis "${input.numeroColis}" est introuvable.` }
+  }
+
+  if (colis.statut !== 'SORTI') {
+    return {
+      success: false,
+      message: `Le colis "${input.numeroColis}" n'est pas sorti : rien à annuler.`,
+    }
+  }
+
+  const updated = await prisma.colis.update({
+    where: { id: colis.id },
+    data: {
+      statut: 'EN_STOCK',
+      mouvements: {
+        create: {
+          type: 'ANNULATION_SORTIE',
+          emplacementApres: colis.emplacement,
+          quantiteApres: colis.quantite,
+          utilisateurId: input.utilisateurId,
+        },
+      },
+    },
+  })
+
+  revalidatePath('/historique')
+  revalidatePath('/dispatch')
+
+  return { success: true, colis: updated }
+}
+
 export async function deplacerColis(input: {
   numeroColis: string
   nouvelEmplacement: string
