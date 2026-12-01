@@ -3,9 +3,13 @@ FICHIERS A TELEVERSER SUR GITHUB (depot gestion-colis)
 Les dossiers de ce zip reprennent ceux du depot : chaque fichier va au meme chemin sur GitHub.
 Faites un SEUL commit avec tout.
 
-NOUVEAUX (8)
+NOUVEAUX (12)
   prisma/references-inventaire-saint-priest.json
       catalogue des 797 références de Saint-Priest
+  src/app/api/restauration/route.ts
+      restauration depuis un fichier de sauvegarde
+  src/app/api/sauvegarde/route.ts
+      téléchargement de la sauvegarde
   src/app/historique/BoutonAnnulerSortie.tsx
       bouton « Annuler la sortie » dans l'historique
   src/app/utilisateur/FormulaireReference.tsx
@@ -14,8 +18,12 @@ NOUVEAUX (8)
       liste des personnes modifiable / supprimable
   src/app/utilisateur/RechercheReferences.tsx
       recherche + modification des références
+  src/app/utilisateur/Sauvegarde.tsx
+      boutons Télécharger / Restaurer une sauvegarde
   src/lib/reference-actions.ts
       ajout / recherche / modification des références
+  src/lib/sauvegarde.ts
+      moteur de sauvegarde et de restauration de la base
   src/lib/tirage-inventaire.ts
       logique du tirage d'inventaire (sans blocage)
   src/lib/utilisateur-actions.ts
@@ -39,7 +47,7 @@ A REMPLACER (13)
   src/app/sortie/page.tsx
       bouton « Erreur ? Annuler la sortie » juste après une sortie
   src/app/utilisateur/page.tsx
-      page Utilisateurs : personnes + catalogue des références
+      page Utilisateurs : personnes, catalogue des références, sauvegarde
   src/lib/colis-actions.ts
       nouvelle action « annuler une sortie » (avec trace)
   src/lib/famille.ts
@@ -51,8 +59,11 @@ A REMPLACER (13)
 
 NE PAS TOUCHER : prisma/references-inventaire.json (catalogue Graveson, inchange).
 
+VERCEL - A FAIRE SUR CHAQUE PROJET (Saint-Priest ET Graveson) :
+  SAUVEGARDE_CODE = un code de securite de votre choix (lettres et chiffres)
+    -> demande pour telecharger ou restaurer une sauvegarde
+    -> a defaut, la variable SEED_SECRET est utilisee si elle existe
+  Puis redeployer.
+
 VERCEL - projet SAINT-PRIEST uniquement :
   SITE_INVENTAIRE = saint-priest
-  SEED_SECRET     = un mot de passe simple (lettres et chiffres)
-Puis redeployer et ouvrir :
-  https://ADRESSE-SAINT-PRIEST.vercel.app/api/seed-inventaire?secret=VOTRE_SECRET
