@@ -7,6 +7,10 @@ import UtilisateurActuel from '@/app/components/UtilisateurActuel'
 const champClass =
   'w-full px-4 py-3 text-base rounded-xl border border-[#D9D2C4] bg-white text-[#1A1A1A] placeholder-[#ADA695] focus:outline-none focus:border-[#005B9E] focus:ring-2 focus:ring-[#005B9E]/20'
 
+// Cases d'un colis : même classe pour le numéro et la quantité => exactement la même taille
+const champColis =
+  'w-full min-w-0 px-3 py-3 text-base rounded-xl border border-[#D9D2C4] bg-white text-[#1A1A1A] placeholder-[#ADA695] focus:outline-none focus:border-[#005B9E] focus:ring-2 focus:ring-[#005B9E]/20'
+
 type LigneColis = { numeroColis: string; quantite: string }
 
 const LIGNE_VIDE: LigneColis = { numeroColis: '', quantite: '' }
@@ -109,39 +113,42 @@ export default function EntreePage() {
           required
         />
 
-        <p className="text-sm font-medium text-[#1A1A1A] mt-2">
-          {colis.length > 1 ? `Colis (${colis.length})` : 'Colis'}
-        </p>
-
         {colis.map((ligne, index) => (
-          <div key={index} className="flex gap-2 items-center">
-            <input
-              value={ligne.numeroColis}
-              onChange={(e) => modifierLigne(index, 'numeroColis', e.target.value.toUpperCase())}
-              placeholder="N° de colis (ex: E001)"
-              className={`${champClass} flex-1 min-w-0`}
-              autoFocus={index > 0}
-              required
-            />
-            <input
-              type="number"
-              min={1}
-              value={ligne.quantite}
-              onChange={(e) => modifierLigne(index, 'quantite', e.target.value)}
-              placeholder="Qté"
-              className={`${champClass} w-24 shrink-0`}
-              required
-            />
-            {colis.length > 1 && (
-              <button
-                type="button"
-                onClick={() => supprimerLigne(index)}
-                aria-label={`Retirer le colis ${index + 1}`}
-                className="shrink-0 w-10 h-12 rounded-xl border border-[#D9D2C4] text-[#C00000] bg-white text-lg active:scale-[0.98]"
-              >
-                ✕
-              </button>
-            )}
+          <div key={index} className="rounded-xl border border-[#EAE4D9] bg-[#FBF9F5] p-3">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-[#1A1A1A]">
+                {colis.length > 1 ? `Colis ${index + 1}` : 'Colis'}
+              </span>
+              {colis.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => supprimerLigne(index)}
+                  aria-label={`Retirer le colis ${index + 1}`}
+                  className="px-2 py-1 text-sm text-[#C00000] active:scale-[0.98]"
+                >
+                  ✕ Retirer
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                value={ligne.numeroColis}
+                onChange={(e) => modifierLigne(index, 'numeroColis', e.target.value.toUpperCase())}
+                placeholder="N° (ex: E001)"
+                className={champColis}
+                autoFocus={index > 0}
+                required
+              />
+              <input
+                type="number"
+                min={1}
+                value={ligne.quantite}
+                onChange={(e) => modifierLigne(index, 'quantite', e.target.value)}
+                placeholder="Qté (ex: 80)"
+                className={champColis}
+                required
+              />
+            </div>
           </div>
         ))}
 
