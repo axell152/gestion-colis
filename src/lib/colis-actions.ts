@@ -93,6 +93,114 @@ export async function rechercherColisParNumero(numeroColis: string) {
   return colis
 }
 
+/**
+ * Entre plusieurs colis d'une même référence en une seule fois (même référence, même zone,
+ * un numéro et une quantité par colis). Tout ou rien : si un numéro pose problème, aucun colis
+ * n'est enregistré et le message les indique tous d'un coup.
+ */
+export async function entrerPlusieursColis(input: {
+  reference: string
+  emplacement: string
+  colis: { numeroColis: string; quantite: number }[]
+  utilisateurId: string
+}) {
+  const MAX_COLIS = 50
+
+  if (!input.utilisateurId) {
+    return { success: false, message: 'Utilisateur non identifié : sélectionne-le sur /mobile.' }
+  }
+
+  const reference = normaliserTexte(input.reference)
+  const emplacement = normaliserTexte(input.emplacement)
+
+  if (!reference) return { success: false, message: 'Merci de saisir un code.' }
+  if (!emplacement) return { success: false, message: 'Merci de saisir une zone.' }
+  if (input.colis.length === 0) return { success: false, message: 'Aucun colis à enregistrer.' }
+  if (input.colis.length > MAX_COLIS) {
+    return { success: false, message: `Maximum ${MAX_COLIS} colis à la fois.` }
+  }
+
+  // Contrôles ligne par ligne
+  const lignes: { numeroColis: string; quantite: number }[] = []
+  for (let i = 0; i < input.colis.length; i++) {
+    const numeroColis = normaliserTexte(input.colis[i].numeroColis)
+    const quantite = Number(input.colis[i].quantite)
+
+    if (!numeroColis) {
+      return { success: false, message: `Numéro de colis manquant (colis n°${i + 1}).` }
+    }
+    if (!Number.isInteger(quantite) || quantite < 1) {
+      return { success: false, message: `Quantité invalide pour le colis ${numeroColis} (nombre entier, 1 minimum).` }
+    }
+    lignes.push({ numeroColis, quantite })
+  }
+
+  // Numéros saisis plusieurs fois dans la liste
+  const numeros = lignes.map((l) => l.numeroColis)
+  const repetes = Array.from(new Set(numeros.filter((n, i) => numeros.indexOf(n) !== i)))
+  if (repetes.length > 0) {
+    return { success: false, message: `Numéro saisi plusieurs fois : ${repetes.join(', ')}.` }
+  }
+
+  const catalogue = await prisma.referenceCatalogue.findUnique({ where: { code: reference } })
+  if (!catalogue) {
+    return { success: false, message: `Référence "${input.reference}" introuvable dans le catalogue.` }
+  }
+
+  // Numéros déjà utilisés en base : on les liste tous pour ne pas faire corriger un par un
+  const existants = await prisma.colis.findMany({
+    where: { numeroColis: { in: numeros } },
+    select: { numeroColis: true },
+  })
+  if (existants.length > 0) {
+    return {
+      success: false,
+      message: `Numéro(s) de colis déjà utilisé(s) : ${existants.map((e) => e.numeroColis).join(', ')}. Aucun colis n'a été enregistré.`,
+    }
+  }
+
+  const finition = deduireFinition(input.reference)
+
+  try {
+    const colis = await prisma.$transaction(
+      lignes.map((l) =>
+        prisma.colis.create({
+          data: {
+            reference,
+            numeroColis: l.numeroColis,
+            designation: catalogue.libelle,
+            finition,
+            quantite: l.quantite,
+            emplacement,
+            statut: 'EN_STOCK',
+            mouvements: {
+              create: {
+                type: 'ENTREE',
+                emplacementApres: emplacement,
+                quantiteApres: l.quantite,
+                utilisateurId: input.utilisateurId,
+              },
+            },
+          },
+        })
+      )
+    )
+
+    revalidatePath('/historique')
+    revalidatePath('/dispatch')
+
+    return { success: true, colis }
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return {
+        success: false,
+        message: 'Un des numéros de colis vient d\'être utilisé par quelqu\'un d\'autre. Aucun colis n\'a été enregistré : réessaie.',
+      }
+    }
+    return { success: false, message: 'Erreur technique lors de l\'enregistrement. Aucun colis n\'a été enregistré.' }
+  }
+}
+
 export async function entrerColis(input: {
   reference: string
   numeroColis: string
