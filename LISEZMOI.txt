@@ -29,13 +29,15 @@ NOUVEAUX (12)
   src/lib/utilisateur-actions.ts
       modification / suppression / réactivation des personnes
 
-A REMPLACER (13)
+A REMPLACER (14)
   prisma/schema.prisma
       ajoute : catégorie "Autre", champ "actif" des personnes, mouvement "Sortie annulée" (modifie la base au déploiement, sans toucher aux données)
   src/app/api/seed-inventaire/route.ts
       import du catalogue selon le site
   src/app/dispatch/ExportExcel.tsx
       feuille "Autre"
+  src/app/entree/page.tsx
+      page Entrée : plusieurs colis d'une même référence en une saisie
   src/app/historique/page.tsx
       type « Sortie annulée » + bouton d'annulation sur la dernière sortie d'un colis
   src/app/inventaire/BoutonGenerer.tsx
@@ -49,7 +51,7 @@ A REMPLACER (13)
   src/app/utilisateur/page.tsx
       page Utilisateurs : personnes, catalogue des références, sauvegarde
   src/lib/colis-actions.ts
-      nouvelle action « annuler une sortie » (avec trace)
+      annuler une sortie (avec trace) + entrer plusieurs colis d'un coup
   src/lib/famille.ts
       règle de famille corrigée (EPP3D, I10PDL...)
   src/lib/finition.ts
@@ -60,10 +62,7 @@ A REMPLACER (13)
 NE PAS TOUCHER : prisma/references-inventaire.json (catalogue Graveson, inchange).
 
 VERCEL - A FAIRE SUR CHAQUE PROJET (Saint-Priest ET Graveson) :
-  SAUVEGARDE_CODE = un code de securite de votre choix (lettres et chiffres)
-    -> demande pour telecharger ou restaurer une sauvegarde
-    -> a defaut, la variable SEED_SECRET est utilisee si elle existe
-  Puis redeployer.
+  un code de securite pour la sauvegarde : SAUVEGARDE_CODE (ou, a defaut, la variable SEED_SECRET existante)
 
 VERCEL - projet SAINT-PRIEST uniquement :
   SITE_INVENTAIRE = saint-priest

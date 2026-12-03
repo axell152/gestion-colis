@@ -1,56 +1,93 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { entrerColis } from '@/lib/colis-actions'
+import { entrerPlusieursColis } from '@/lib/colis-actions'
 import UtilisateurActuel from '@/app/components/UtilisateurActuel'
 
 const champClass =
   'w-full px-4 py-3 text-base rounded-xl border border-[#D9D2C4] bg-white text-[#1A1A1A] placeholder-[#ADA695] focus:outline-none focus:border-[#005B9E] focus:ring-2 focus:ring-[#005B9E]/20'
 
+type LigneColis = { numeroColis: string; quantite: string }
+
+const LIGNE_VIDE: LigneColis = { numeroColis: '', quantite: '' }
+
 export default function EntreePage() {
-  const [form, setForm] = useState({ reference: '', numeroColis: '', emplacement: '', quantite: '' })
+  const [reference, setReference] = useState('')
+  const [emplacement, setEmplacement] = useState('')
+  const [colis, setColis] = useState<LigneColis[]>([{ ...LIGNE_VIDE }])
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; texte: string } | null>(null)
   const [utilisateurId, setUtilisateurId] = useState('')
+  const [enCours, setEnCours] = useState(false)
 
   useEffect(() => {
-  const id = localStorage.getItem('utilisateurId')
+    const id = localStorage.getItem('utilisateurId')
 
-  if (id) {
-    setUtilisateurId(id)
+    if (id) {
+      setUtilisateurId(id)
+    }
+  }, [])
+
+  function modifierLigne(index: number, champ: keyof LigneColis, valeur: string) {
+    setColis((lignes) => lignes.map((l, i) => (i === index ? { ...l, [champ]: valeur } : l)))
   }
-}, [])
-  
+
+  // Un colis de plus : la quantité du précédent est reprise (souvent identique), modifiable
+  function ajouterLigne() {
+    setColis((lignes) => [...lignes, { numeroColis: '', quantite: lignes[lignes.length - 1]?.quantite ?? '' }])
+  }
+
+  function supprimerLigne(index: number) {
+    setColis((lignes) => lignes.filter((_, i) => i !== index))
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setMessage(null)
-    
+
     if (!utilisateurId) {
-  setMessage({
-    type: 'error',
-    texte: 'Veuillez sélectionner un utilisateur sur /mobile',
-  })
-  return
-}
-    
+      setMessage({
+        type: 'error',
+        texte: 'Veuillez sélectionner un utilisateur sur /mobile',
+      })
+      return
+    }
+
+    setEnCours(true)
     try {
-      const result = await entrerColis({
-  ...form,
-  quantite: Number(form.quantite),
-  utilisateurId,
-})
+      const result = await entrerPlusieursColis({
+        reference,
+        emplacement,
+        colis: colis.map((l) => ({ numeroColis: l.numeroColis, quantite: Number(l.quantite) })),
+        utilisateurId,
+      })
+
       if (!result.success) {
-  setMessage({
-    type: 'error',
-    texte: result.message ?? 'Erreur inconnue',
-  })
-  return
-}
-      setMessage({ type: 'ok', texte: `Colis ${form.numeroColis} enregistré en stock.` })
-      setForm({ reference: '', numeroColis: '', emplacement: '', quantite: '' })
+        setMessage({
+          type: 'error',
+          texte: result.message ?? 'Erreur inconnue',
+        })
+        return
+      }
+
+      const numeros = colis.map((l) => l.numeroColis.trim().toUpperCase())
+      setMessage({
+        type: 'ok',
+        texte:
+          numeros.length === 1
+            ? `Colis ${numeros[0]} enregistré en stock.`
+            : `${numeros.length} colis enregistrés en stock : ${numeros.join(', ')}.`,
+      })
+      setReference('')
+      setEmplacement('')
+      setColis([{ ...LIGNE_VIDE }])
     } catch (err: any) {
       setMessage({ type: 'error', texte: err.message })
+    } finally {
+      setEnCours(false)
     }
   }
+
+  const quantiteTotale = colis.reduce((somme, l) => somme + (Number(l.quantite) || 0), 0)
 
   return (
     <main className="p-4 max-w-md mx-auto">
@@ -58,40 +95,78 @@ export default function EntreePage() {
       <h1 className="text-xl font-semibold text-[#1A1A1A]">Entrée en stock</h1>
       <form onSubmit={onSubmit} className="flex flex-col gap-3 mt-4">
         <input
-          value={form.reference}
-          onChange={(e) => setForm({ ...form, reference: e.target.value.toUpperCase() })}
+          value={reference}
+          onChange={(e) => setReference(e.target.value.toUpperCase())}
           placeholder="Code (ex: EPPO426E)"
           className={champClass}
           required
         />
         <input
-          value={form.numeroColis}
-          onChange={(e) => setForm({ ...form, numeroColis: e.target.value.toUpperCase() })}
-          placeholder="Numéro de colis (ex: E001)"
-          className={champClass}
-          required
-        />
-        <input
-          value={form.emplacement}
-          onChange={(e) => setForm({ ...form, emplacement: e.target.value.toUpperCase() })}
+          value={emplacement}
+          onChange={(e) => setEmplacement(e.target.value.toUpperCase())}
           placeholder="Zone (ex: R10)"
           className={champClass}
           required
         />
-        <input
-          type="number"
-          min={1}
-          value={form.quantite}
-          onChange={(e) => setForm({ ...form, quantite: e.target.value })}
-          placeholder="Quantité (ex: 80)"
-          className={champClass}
-          required
-        />
+
+        <p className="text-sm font-medium text-[#1A1A1A] mt-2">
+          {colis.length > 1 ? `Colis (${colis.length})` : 'Colis'}
+        </p>
+
+        {colis.map((ligne, index) => (
+          <div key={index} className="flex gap-2 items-center">
+            <input
+              value={ligne.numeroColis}
+              onChange={(e) => modifierLigne(index, 'numeroColis', e.target.value.toUpperCase())}
+              placeholder="N° de colis (ex: E001)"
+              className={`${champClass} flex-1 min-w-0`}
+              autoFocus={index > 0}
+              required
+            />
+            <input
+              type="number"
+              min={1}
+              value={ligne.quantite}
+              onChange={(e) => modifierLigne(index, 'quantite', e.target.value)}
+              placeholder="Qté"
+              className={`${champClass} w-24 shrink-0`}
+              required
+            />
+            {colis.length > 1 && (
+              <button
+                type="button"
+                onClick={() => supprimerLigne(index)}
+                aria-label={`Retirer le colis ${index + 1}`}
+                className="shrink-0 w-10 h-12 rounded-xl border border-[#D9D2C4] text-[#C00000] bg-white text-lg active:scale-[0.98]"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        ))}
+
+        <button
+          type="button"
+          onClick={ajouterLigne}
+          className="py-3 rounded-xl border border-[#005B9E] text-[#005B9E] bg-white font-semibold text-base active:scale-[0.98] transition"
+        >
+          + Ajouter un colis de la même référence
+        </button>
+
+        {colis.length > 1 && (
+          <p className="text-xs text-[#ADA695]">Quantité totale : {quantiteTotale}</p>
+        )}
+
         <button
           type="submit"
-          className="py-3.5 rounded-xl bg-[#005B9E] text-white font-semibold text-base shadow-sm active:scale-[0.98] transition"
+          disabled={enCours}
+          className="py-3.5 rounded-xl bg-[#005B9E] text-white font-semibold text-base shadow-sm active:scale-[0.98] transition disabled:opacity-50"
         >
-          Enregistrer l'entrée
+          {enCours
+            ? '...'
+            : colis.length > 1
+              ? `Enregistrer les ${colis.length} colis`
+              : "Enregistrer l'entrée"}
         </button>
       </form>
       {message && (
