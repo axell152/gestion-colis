@@ -27,6 +27,7 @@ enum TypeMouvement {
   AJUSTEMENT
   MODIFICATION_CODE
   ANNULATION_SORTIE // sortie annulée : le colis est remis en stock (trace conservée)
+  MODIFICATION_NUMERO // numéro de colis corrigé (ancien et nouveau numéro conservés)
 }
 
 enum Finition {
@@ -117,6 +118,8 @@ model Mouvement {
   quantiteApres Int?
   referenceAvant String?
   referenceApres String?
+  numeroAvant    String?
+  numeroApres    String?
   utilisateur      User          @relation(fields: [utilisateurId], references: [id])
   utilisateurId    String
   date             DateTime      @default(now())

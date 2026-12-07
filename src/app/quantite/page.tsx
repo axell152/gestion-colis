@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import UtilisateurActuel from '@/app/components/UtilisateurActuel'
-import { ajusterQuantite, rechercherColisParNumero, modifierCodeColis } from '@/lib/colis-actions'
+import { ajusterQuantite, rechercherColisParNumero, modifierCodeColis, modifierNumeroColis } from '@/lib/colis-actions'
 
 const champClass =
   'w-full px-4 py-3 text-base rounded-xl border border-[#D9D2C4] bg-white text-[#1A1A1A] placeholder-[#ADA695] focus:outline-none focus:border-[#005B9E] focus:ring-2 focus:ring-[#005B9E]/20'
@@ -21,6 +21,8 @@ export default function QuantitePage() {
   const [utilisateurId, setUtilisateurId] = useState('')
   const [colisTrouve, setColisTrouve] = useState<ColisTrouve>(null)
   const [recherche, setRecherche] = useState(false)
+  const [nouveauNumero, setNouveauNumero] = useState('')
+  const [avertNumero, setAvertNumero] = useState<string | null>(null)
 
   useEffect(() => {
     const id = localStorage.getItem('utilisateurId')
@@ -58,6 +60,41 @@ export default function QuantitePage() {
     setColisTrouve(colis)
   }
   
+  // confirmer = true : l'utilisateur a vu l'avertissement « numéro inhabituel » et confirme
+  async function corrigerNumero(confirmer: boolean) {
+    if (!colisTrouve) return
+    setMessage(null)
+    setAvertNumero(null)
+
+    if (!utilisateurId) {
+      setMessage({ type: 'error', texte: 'Veuillez sélectionner un utilisateur sur /mobile' })
+      return
+    }
+
+    const res: any = await modifierNumeroColis({
+      colisId: colisTrouve.id,
+      nouveauNumero,
+      utilisateurRole,
+      utilisateurId,
+      confirmerNumeroInhabituel: confirmer,
+    })
+
+    if (!res.success) {
+      if (res.needsConfirmation) {
+        setAvertNumero(res.message)
+        return
+      }
+      setMessage({ type: 'error', texte: res.message })
+      return
+    }
+
+    const nouveau: string = res.colis.numeroColis
+    setMessage({ type: 'ok', texte: `Numéro corrigé : ${colisTrouve.numeroColis} → ${nouveau}.` })
+    setNumeroColis(nouveau)
+    setNouveauNumero('')
+    setColisTrouve(await rechercherColisParNumero(nouveau))
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setMessage(null)
@@ -203,6 +240,53 @@ export default function QuantitePage() {
           </>
         )}
       </form>
+
+      {colisTrouve && utilisateurRole === 'bureau' && (
+        <div className="mt-6 pt-4 border-t border-[#EAE4D9] flex flex-col gap-3">
+          <p className="text-sm font-medium text-[#1A1A1A]">Corriger le numéro de ce colis</p>
+          <input
+            value={nouveauNumero}
+            onChange={(e) => {
+              setNouveauNumero(e.target.value.toUpperCase())
+              setAvertNumero(null)
+            }}
+            placeholder="Nouveau numéro (ex: B046)"
+            className={champClass}
+          />
+          {avertNumero ? (
+            <div className="rounded-xl border border-[#E0B04A] bg-[#FFF8E6] p-3 space-y-3">
+              <p className="text-sm text-[#7A5600]">
+                <strong>Vérifie le numéro.</strong> {avertNumero}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAvertNumero(null)}
+                  className="flex-1 py-3 rounded-xl border border-[#D9D2C4] bg-white text-[#1A1A1A] font-semibold text-base active:scale-[0.98]"
+                >
+                  Corriger
+                </button>
+                <button
+                  type="button"
+                  onClick={() => corrigerNumero(true)}
+                  className="flex-1 py-3 rounded-xl bg-[#B26A00] text-white font-semibold text-base active:scale-[0.98]"
+                >
+                  Enregistrer quand même
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => corrigerNumero(false)}
+              disabled={!nouveauNumero}
+              className="py-3 rounded-xl border border-[#005B9E] text-[#005B9E] bg-white font-semibold text-base active:scale-[0.98] transition disabled:opacity-40"
+            >
+              Corriger le numéro
+            </button>
+          )}
+        </div>
+      )}
 
       {message && (
         <p className={`mt-4 text-sm ${message.type === 'ok' ? 'text-green-700' : 'text-red-700'}`}>{message.texte}</p>

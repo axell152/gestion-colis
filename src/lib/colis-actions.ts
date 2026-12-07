@@ -4,6 +4,7 @@ import { normaliserTexte } from './normalisation'
 import { prisma } from './prisma'
 import { Prisma } from '@prisma/client'
 import { deduireFinition } from './finition'
+import { numeroInhabituel, messageNumeroInhabituel } from './numero-colis'
 import { revalidatePath } from 'next/cache'
 
 export async function modifierCodeColis(colisId: string, nouvelleReference: string, utilisateurRole: string, utilisateurId: string) {
@@ -56,6 +57,82 @@ export async function modifierCodeColis(colisId: string, nouvelleReference: stri
   }
 }
 
+/**
+ * Corrige le numéro d'un colis (réservé au BUREAU, comme la correction du code).
+ * L'ancien et le nouveau numéro sont conservés dans l'historique (mouvement MODIFICATION_NUMERO).
+ * Si le nouveau numéro ne respecte pas la convention (lettre de la finition + chiffres),
+ * un avertissement est renvoyé : il faut confirmer pour l'enregistrer quand même.
+ */
+export async function modifierNumeroColis(input: {
+  colisId: string
+  nouveauNumero: string
+  utilisateurRole: string
+  utilisateurId: string
+  confirmerNumeroInhabituel?: boolean
+}) {
+  const role = input.utilisateurRole ? input.utilisateurRole.toLowerCase().trim() : ''
+  if (role !== 'bureau') {
+    return { success: false, message: 'Action non autorisée : seuls les utilisateurs du bureau peuvent corriger un numéro de colis.' }
+  }
+  if (!input.utilisateurId) {
+    return { success: false, message: 'Utilisateur non identifié : sélectionne-le sur /mobile.' }
+  }
+
+  const nouveauNumero = normaliserTexte(input.nouveauNumero)
+  if (!nouveauNumero) return { success: false, message: 'Le nouveau numéro ne peut pas être vide.' }
+  if (/\s/.test(nouveauNumero)) return { success: false, message: 'Le numéro ne doit pas contenir d\'espace.' }
+
+  const colis = await prisma.colis.findUnique({ where: { id: input.colisId } })
+  if (!colis) return { success: false, message: 'Colis introuvable.' }
+
+  if (colis.numeroColis === nouveauNumero) {
+    return { success: false, message: 'Le nouveau numéro est identique à l\'actuel.' }
+  }
+
+  const dejaPris = await prisma.colis.findUnique({ where: { numeroColis: nouveauNumero } })
+  if (dejaPris) {
+    return { success: false, message: `Le numéro "${nouveauNumero}" est déjà utilisé par un autre colis.` }
+  }
+
+  if (numeroInhabituel(nouveauNumero, colis.finition) && !input.confirmerNumeroInhabituel) {
+    return {
+      success: false,
+      needsConfirmation: true,
+      message: messageNumeroInhabituel([nouveauNumero], colis.finition),
+    }
+  }
+
+  try {
+    const updated = await prisma.colis.update({
+      where: { id: colis.id },
+      data: {
+        numeroColis: nouveauNumero,
+        mouvements: {
+          create: {
+            type: 'MODIFICATION_NUMERO',
+            numeroAvant: colis.numeroColis,
+            numeroApres: nouveauNumero,
+            emplacementApres: colis.emplacement,
+            quantiteApres: colis.quantite,
+            utilisateurId: input.utilisateurId,
+          },
+        },
+      },
+    })
+
+    revalidatePath('/historique')
+    revalidatePath('/dispatch')
+    revalidatePath('/quantite')
+
+    return { success: true, colis: updated }
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return { success: false, message: `Le numéro "${nouveauNumero}" vient d\'être utilisé par un autre colis.` }
+    }
+    return { success: false, message: 'Erreur technique lors de la correction du numéro.' }
+  }
+}
+
 export async function creerUtilisateur(input: {
   name: string
   role: 'PREPARATEUR' | 'BUREAU'
@@ -103,6 +180,8 @@ export async function entrerPlusieursColis(input: {
   emplacement: string
   colis: { numeroColis: string; quantite: number }[]
   utilisateurId: string
+  /** true = l'utilisateur a vu l'avertissement « numéro inhabituel » et confirme quand même */
+  confirmerNumerosInhabituels?: boolean
 }) {
   const MAX_COLIS = 50
 
@@ -160,6 +239,16 @@ export async function entrerPlusieursColis(input: {
   }
 
   const finition = deduireFinition(input.reference)
+
+  // Format du numéro : simple avertissement, confirmable (la convention exacte peut avoir des exceptions)
+  const inhabituels = numeros.filter((n) => numeroInhabituel(n, finition))
+  if (inhabituels.length > 0 && !input.confirmerNumerosInhabituels) {
+    return {
+      success: false,
+      needsConfirmation: true,
+      message: messageNumeroInhabituel(inhabituels, finition),
+    }
+  }
 
   try {
     const colis = await prisma.$transaction(

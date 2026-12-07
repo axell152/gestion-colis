@@ -1,68 +1,16 @@
-FICHIERS A TELEVERSER SUR GITHUB (depot gestion-colis)
-=======================================================
-Les dossiers de ce zip reprennent ceux du depot : chaque fichier va au meme chemin sur GitHub.
-Faites un SEUL commit avec tout.
+FICHIERS A TELEVERSER SUR GITHUB - controle et correction du numero de colis
+===========================================================================
+Seuls les fichiers modifies par cette evolution sont dans ce zip : tout le reste
+est deja sur GitHub. Chaque fichier va au meme chemin. Faites UN SEUL commit.
 
-NOUVEAUX (12)
-  prisma/references-inventaire-saint-priest.json
-      catalogue des 797 références de Saint-Priest
-  src/app/api/restauration/route.ts
-      restauration depuis un fichier de sauvegarde
-  src/app/api/sauvegarde/route.ts
-      téléchargement de la sauvegarde
-  src/app/historique/BoutonAnnulerSortie.tsx
-      bouton « Annuler la sortie » dans l'historique
-  src/app/utilisateur/FormulaireReference.tsx
-      formulaire d'ajout de référence
-  src/app/utilisateur/ListeUtilisateurs.tsx
-      liste des personnes modifiable / supprimable
-  src/app/utilisateur/RechercheReferences.tsx
-      recherche + modification des références
-  src/app/utilisateur/Sauvegarde.tsx
-      boutons Télécharger / Restaurer une sauvegarde
-  src/lib/reference-actions.ts
-      ajout / recherche / modification des références
-  src/lib/sauvegarde.ts
-      moteur de sauvegarde et de restauration de la base
-  src/lib/tirage-inventaire.ts
-      logique du tirage d'inventaire (sans blocage)
-  src/lib/utilisateur-actions.ts
-      modification / suppression / réactivation des personnes
+NOUVEAU (1)
+  src/lib/numero-colis.ts            regle de format du numero (lettre de la finition + chiffres)
 
-A REMPLACER (14)
-  prisma/schema.prisma
-      ajoute : catégorie "Autre", champ "actif" des personnes, mouvement "Sortie annulée" (modifie la base au déploiement, sans toucher aux données)
-  src/app/api/seed-inventaire/route.ts
-      import du catalogue selon le site
-  src/app/dispatch/ExportExcel.tsx
-      feuille "Autre"
-  src/app/entree/page.tsx
-      page Entrée : plusieurs colis d'une même référence en une saisie
-  src/app/historique/page.tsx
-      type « Sortie annulée » + bouton d'annulation sur la dernière sortie d'un colis
-  src/app/inventaire/BoutonGenerer.tsx
-      message quand des familles sont proposées en avance
-  src/app/inventaire/historique/[id]/page.tsx
-      ordre stable des lignes (le dossier s'appelle bien [id])
-  src/app/mobile/page.tsx
-      la page de connexion n'affiche que les personnes actives
-  src/app/sortie/page.tsx
-      bouton « Erreur ? Annuler la sortie » juste après une sortie
-  src/app/utilisateur/page.tsx
-      page Utilisateurs : personnes, catalogue des références, sauvegarde
-  src/lib/colis-actions.ts
-      annuler une sortie (avec trace) + entrer plusieurs colis d'un coup
-  src/lib/famille.ts
-      règle de famille corrigée (EPP3D, I10PDL...)
-  src/lib/finition.ts
-      finition "Autre" pour les codes finissant par une autre lettre
-  src/lib/inventaire-actions.ts
-      tirage sans blocage, ordre stable des lignes, liste des personnes actives
-
-NE PAS TOUCHER : prisma/references-inventaire.json (catalogue Graveson, inchange).
-
-VERCEL - A FAIRE SUR CHAQUE PROJET (Saint-Priest ET Graveson) :
-  un code de securite pour la sauvegarde : SAUVEGARDE_CODE (ou, a defaut, la variable SEED_SECRET existante)
-
-VERCEL - projet SAINT-PRIEST uniquement :
-  SITE_INVENTAIRE = saint-priest
+A REMPLACER (5)
+  prisma/schema.prisma               ajoute "Modification numero" a l'historique et 2 colonnes pour garder
+                                     l'ancien et le nouveau numero (modifie la base au deploiement,
+                                     sans toucher aux donnees existantes)
+  src/lib/colis-actions.ts           avertissement a l'entree + action "corriger le numero d'un colis"
+  src/app/entree/page.tsx            page Entree : avertissement "numero inhabituel" avec confirmation
+  src/app/quantite/page.tsx          page Ajustements : bloc "Corriger le numero de ce colis" (BUREAU)
+  src/app/historique/page.tsx        affiche et filtre les corrections de numero

@@ -22,6 +22,7 @@ export default function EntreePage() {
   const [message, setMessage] = useState<{ type: 'ok' | 'error'; texte: string } | null>(null)
   const [utilisateurId, setUtilisateurId] = useState('')
   const [enCours, setEnCours] = useState(false)
+  const [avertissement, setAvertissement] = useState<string | null>(null)
 
   useEffect(() => {
     const id = localStorage.getItem('utilisateurId')
@@ -32,6 +33,7 @@ export default function EntreePage() {
   }, [])
 
   function modifierLigne(index: number, champ: keyof LigneColis, valeur: string) {
+    setAvertissement(null)
     setColis((lignes) => lignes.map((l, i) => (i === index ? { ...l, [champ]: valeur } : l)))
   }
 
@@ -46,7 +48,13 @@ export default function EntreePage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
+    await envoyer(false)
+  }
+
+  // confirmer = true : l'utilisateur a vu l'avertissement « numéro inhabituel » et enregistre quand même
+  async function envoyer(confirmer: boolean) {
     setMessage(null)
+    setAvertissement(null)
 
     if (!utilisateurId) {
       setMessage({
@@ -58,14 +66,19 @@ export default function EntreePage() {
 
     setEnCours(true)
     try {
-      const result = await entrerPlusieursColis({
+      const result: any = await entrerPlusieursColis({
         reference,
         emplacement,
         colis: colis.map((l) => ({ numeroColis: l.numeroColis, quantite: Number(l.quantite) })),
         utilisateurId,
+        confirmerNumerosInhabituels: confirmer,
       })
 
       if (!result.success) {
+        if (result.needsConfirmation) {
+          setAvertissement(result.message)
+          return
+        }
         setMessage({
           type: 'error',
           texte: result.message ?? 'Erreur inconnue',
@@ -100,7 +113,10 @@ export default function EntreePage() {
       <form onSubmit={onSubmit} className="flex flex-col gap-3 mt-4">
         <input
           value={reference}
-          onChange={(e) => setReference(e.target.value.toUpperCase())}
+          onChange={(e) => {
+            setAvertissement(null)
+            setReference(e.target.value.toUpperCase())
+          }}
           placeholder="Code (ex: EPPO426E)"
           className={champClass}
           required
@@ -164,17 +180,42 @@ export default function EntreePage() {
           <p className="text-xs text-[#ADA695]">Quantité totale : {quantiteTotale}</p>
         )}
 
-        <button
-          type="submit"
-          disabled={enCours}
-          className="py-3.5 rounded-xl bg-[#005B9E] text-white font-semibold text-base shadow-sm active:scale-[0.98] transition disabled:opacity-50"
-        >
-          {enCours
-            ? '...'
-            : colis.length > 1
-              ? `Enregistrer les ${colis.length} colis`
-              : "Enregistrer l'entrée"}
-        </button>
+        {avertissement ? (
+          <div className="rounded-xl border border-[#E0B04A] bg-[#FFF8E6] p-3 space-y-3">
+            <p className="text-sm text-[#7A5600]">
+              <strong>Vérifie le numéro.</strong> {avertissement}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setAvertissement(null)}
+                className="flex-1 py-3 rounded-xl border border-[#D9D2C4] bg-white text-[#1A1A1A] font-semibold text-base active:scale-[0.98]"
+              >
+                Corriger
+              </button>
+              <button
+                type="button"
+                onClick={() => envoyer(true)}
+                disabled={enCours}
+                className="flex-1 py-3 rounded-xl bg-[#B26A00] text-white font-semibold text-base active:scale-[0.98] disabled:opacity-50"
+              >
+                {enCours ? '...' : 'Enregistrer quand même'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="submit"
+            disabled={enCours}
+            className="py-3.5 rounded-xl bg-[#005B9E] text-white font-semibold text-base shadow-sm active:scale-[0.98] transition disabled:opacity-50"
+          >
+            {enCours
+              ? '...'
+              : colis.length > 1
+                ? `Enregistrer les ${colis.length} colis`
+                : "Enregistrer l'entrée"}
+          </button>
+        )}
       </form>
       {message && (
         <p className={`mt-4 text-sm ${message.type === 'ok' ? 'text-green-700' : 'text-red-700'}`}>{message.texte}</p>

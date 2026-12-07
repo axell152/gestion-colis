@@ -11,6 +11,7 @@ const LABEL_TYPE: Record<string, string> = {
   AJUSTEMENT: 'Ajustement',
   MODIFICATION_CODE: 'Modification Code',
   ANNULATION_SORTIE: 'Sortie annulée',
+  MODIFICATION_NUMERO: 'Modification n°',
 }
 
 const champClass =
@@ -98,6 +99,8 @@ function detailMouvement(m: (typeof mouvements)[number]) {
         return `${m.referenceAvant} → ${m.referenceApres}`
       case 'ANNULATION_SORTIE':
         return `Remis en stock (${m.emplacementApres})`
+      case 'MODIFICATION_NUMERO':
+        return `${m.numeroAvant} → ${m.numeroApres}`
       default:
         return '—'
     }
@@ -133,6 +136,7 @@ function detailMouvement(m: (typeof mouvements)[number]) {
             <option value="AJUSTEMENT">Ajustement</option>
             <option value="MODIFICATION_CODE">Modification référence</option>
             <option value="ANNULATION_SORTIE">Sortie annulée</option>
+            <option value="MODIFICATION_NUMERO">Modification numéro</option>
           </select>
 
           <select
