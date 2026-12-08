@@ -5,13 +5,20 @@ import { useRouter } from 'next/navigation'
 import {
   rechercherReferences,
   modifierReference,
+  supprimerReference,
   type ReferenceCatalogueInfo,
 } from '@/lib/reference-actions'
 
 const champClass =
   'w-full px-3 py-2 text-base rounded-lg border border-[#D9D2C4] bg-white text-[#1A1A1A] placeholder-[#ADA695] focus:outline-none focus:border-[#005B9E] focus:ring-2 focus:ring-[#005B9E]/20'
 
-function LigneReference({ reference }: { reference: ReferenceCatalogueInfo }) {
+function LigneReference({
+  reference,
+  onSupprimee,
+}: {
+  reference: ReferenceCatalogueInfo
+  onSupprimee: (code: string, message: string) => void
+}) {
   const [libelle, setLibelle] = useState(reference.libelle)
   const [emplacement, setEmplacement] = useState(reference.emplacement ?? '')
   const [service, setService] = useState(reference.service ?? '')
@@ -37,6 +44,23 @@ function LigneReference({ reference }: { reference: ReferenceCatalogueInfo }) {
     })
   }
 
+  const supprimer = () => {
+    const confirme = window.confirm(
+      `Supprimer définitivement la référence ${reference.code} (${reference.libelle}) du catalogue ?\n\nLes colis déjà sortis et l'historique ne sont pas touchés.`
+    )
+    if (!confirme) return
+    setResultat(null)
+    startTransition(async () => {
+      const r = await supprimerReference(reference.code)
+      if (r.ok) {
+        onSupprimee(reference.code, r.message)
+        router.refresh()
+      } else {
+        setResultat(r)
+      }
+    })
+  }
+
   return (
     <div className="rounded-xl border border-[#EAE4D9] bg-white p-3 space-y-2">
       <p className="text-sm font-bold text-[#1A1A1A]">{reference.code}</p>
@@ -53,12 +77,12 @@ function LigneReference({ reference }: { reference: ReferenceCatalogueInfo }) {
           value={emplacement}
           onChange={(e) => setEmplacement(e.target.value.toUpperCase())}
           placeholder="Emplacement (vide = hors inventaire)"
-          className={champClass}
+          className={`${champClass} min-w-0 flex-1`}
         />
         <select
           value={service}
           onChange={(e) => setService(e.target.value)}
-          className={`${champClass} max-w-[7rem]`}
+          className={`${champClass.replace('w-full', '')} w-28 shrink-0`}
         >
           <option value="">Service</option>
           <option value="CLO">CLO</option>
@@ -74,7 +98,7 @@ function LigneReference({ reference }: { reference: ReferenceCatalogueInfo }) {
         </label>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={enregistrer}
           disabled={isPending}
@@ -82,8 +106,15 @@ function LigneReference({ reference }: { reference: ReferenceCatalogueInfo }) {
         >
           {isPending ? '...' : 'Enregistrer'}
         </button>
+        <button
+          onClick={supprimer}
+          disabled={isPending}
+          className="px-4 py-2 text-sm font-semibold rounded-lg border border-[#C00000] text-[#C00000] bg-white active:scale-[0.98] disabled:opacity-50"
+        >
+          Supprimer
+        </button>
         {resultat && (
-          <p className={`text-sm font-medium ${resultat.ok ? 'text-[#2E7D32]' : 'text-[#C00000]'}`}>
+          <p className={`w-full text-sm font-medium ${resultat.ok ? 'text-[#2E7D32]' : 'text-[#C00000]'}`}>
             {resultat.message}
           </p>
         )}
@@ -95,9 +126,11 @@ function LigneReference({ reference }: { reference: ReferenceCatalogueInfo }) {
 export default function RechercheReferences() {
   const [terme, setTerme] = useState('')
   const [resultats, setResultats] = useState<ReferenceCatalogueInfo[] | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   const chercher = () => {
+    setInfo(null)
     startTransition(async () => {
       setResultats(await rechercherReferences(terme))
     })
@@ -113,7 +146,7 @@ export default function RechercheReferences() {
             if (e.key === 'Enter') chercher()
           }}
           placeholder="Rechercher un code ou un libellé (2 caractères min.)"
-          className="flex-1 px-4 py-3 text-base rounded-xl border border-[#D9D2C4] bg-white text-[#1A1A1A] placeholder-[#ADA695] focus:outline-none focus:border-[#005B9E] focus:ring-2 focus:ring-[#005B9E]/20"
+          className="flex-1 min-w-0 px-4 py-3 text-base rounded-xl border border-[#D9D2C4] bg-white text-[#1A1A1A] placeholder-[#ADA695] focus:outline-none focus:border-[#005B9E] focus:ring-2 focus:ring-[#005B9E]/20"
         />
         <button
           onClick={chercher}
@@ -131,8 +164,17 @@ export default function RechercheReferences() {
         <p className="text-xs text-[#ADA695]">20 premiers résultats : précise ta recherche pour affiner.</p>
       )}
 
+      {info && <p className="text-sm font-medium text-[#2E7D32]">{info}</p>}
+
       {resultats?.map((r) => (
-        <LigneReference key={r.code} reference={r} />
+        <LigneReference
+          key={r.code}
+          reference={r}
+          onSupprimee={(code, message) => {
+            setResultats((liste) => (liste ? liste.filter((x) => x.code !== code) : liste))
+            setInfo(message)
+          }}
+        />
       ))}
     </div>
   )

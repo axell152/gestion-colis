@@ -157,3 +157,35 @@ export async function modifierReference(input: {
     return { ok: false, message: 'Erreur technique lors de la modification.' }
   }
 }
+
+/**
+ * Supprime une référence du catalogue (article arrêté, par exemple).
+ * - Refusée tant que des colis de cette référence sont encore EN STOCK : sans elle, plus personne
+ *   ne pourrait entrer, corriger ou retrouver proprement ces colis.
+ * - Ne touche ni aux colis déjà sortis, ni à l'historique, ni aux inventaires passés : le code et
+ *   la désignation y sont recopiés en texte, ils n'ont aucun lien technique avec le catalogue.
+ */
+export async function supprimerReference(code: string): Promise<Resultat> {
+  try {
+    const reference = await prisma.referenceCatalogue.findUnique({ where: { code } })
+    if (!reference) {
+      return { ok: false, message: `Référence “${code}” introuvable (déjà supprimée ?).` }
+    }
+
+    const nbEnStock = await prisma.colis.count({
+      where: { reference: reference.code, statut: 'EN_STOCK' },
+    })
+    if (nbEnStock > 0) {
+      return {
+        ok: false,
+        message: `Impossible : ${nbEnStock} colis de “${reference.code}” sont encore en stock. Sors-les du stock d’abord. Pour ne l’exclure que de l’inventaire tournant, vide simplement son emplacement.`,
+      }
+    }
+
+    await prisma.referenceCatalogue.delete({ where: { code: reference.code } })
+    revalidatePath('/inventaire')
+    return { ok: true, message: `“${reference.code}” a été supprimée du catalogue.` }
+  } catch {
+    return { ok: false, message: 'Erreur technique lors de la suppression de la référence.' }
+  }
+}

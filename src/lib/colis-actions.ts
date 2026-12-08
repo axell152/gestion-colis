@@ -32,11 +32,20 @@ export async function modifierCodeColis(colisId: string, nouvelleReference: stri
   try {
     const colisAvant = await prisma.colis.findUnique({ where: { id: colisId } })
 
+    if (!colisAvant) {
+      return { success: false, message: "Colis introuvable." };
+    }
+
+    // La finition suit le nouveau code : sans ça, un colis corrigé de EPL4029B en EPL4029G
+    // resterait classé en Blanc dans le Dispatch.
+    const nouvelleFinition = deduireFinition(referenceNormalisee)
+
     const colisMisAJour = await prisma.colis.update({
       where: { id: colisId },
       data: {
         reference: referenceNormalisee,
         designation: catalogue.libelle,
+        finition: nouvelleFinition,
         mouvements: {
           create: {
             type: 'MODIFICATION_CODE',
@@ -50,7 +59,16 @@ export async function modifierCodeColis(colisId: string, nouvelleReference: stri
 
     revalidatePath('/quantite');
     revalidatePath('/historique');
-    return { success: true, colis: colisMisAJour };
+    revalidatePath('/dispatch');
+    return {
+      success: true,
+      colis: colisMisAJour,
+      // renseigné seulement si le colis change de catégorie (ex : Blanc -> Gris)
+      finitionChangee:
+        colisAvant.finition !== nouvelleFinition
+          ? { avant: colisAvant.finition as string, apres: nouvelleFinition as string }
+          : null,
+    };
   } catch (error) {
     console.error("Erreur lors de la modification de la référence du colis :", error);
     return { success: false, message: "Erreur technique lors de la modification de la référence." };

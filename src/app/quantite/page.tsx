@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import UtilisateurActuel from '@/app/components/UtilisateurActuel'
+import { libelleFinition, FinitionCode } from '@/lib/finition'
 import { ajusterQuantite, rechercherColisParNumero, modifierCodeColis, modifierNumeroColis } from '@/lib/colis-actions'
 
 const champClass =
@@ -108,6 +109,7 @@ export default function QuantitePage() {
     }
 
     let actionFaite = false
+    let noteFinition = ''
     
    // 1. Modification de la référence si renseignée et différente
     if (nouveauCode && colisTrouve && nouveauCode !== colisTrouve.reference) {
@@ -117,6 +119,12 @@ export default function QuantitePage() {
         return
       }
       actionFaite = true
+
+      // Le colis a changé de catégorie : on le dit, et on rappelle que son numéro peut être à corriger
+      if (resModif?.finitionChangee) {
+        const { avant, apres } = resModif.finitionChangee
+        noteFinition = ` Finition changée : ${libelleFinition(avant as FinitionCode)} → ${libelleFinition(apres as FinitionCode)}. Son numéro devrait maintenant commencer par ${apres} : corrige-le plus bas si besoin.`
+      }
     }
 
     // 2. Ajustement de la quantité si renseignée
@@ -147,7 +155,7 @@ export default function QuantitePage() {
 
     setMessage({
       type: 'ok',
-      texte: `Mise à jour effectuée avec succès pour le colis ${numeroColis}.`,
+      texte: `Mise à jour effectuée avec succès pour le colis ${numeroColis}.${noteFinition}`,
     })
 
     // Réinitialisation complète et re-vérification automatique pour afficher la nouvelle référence

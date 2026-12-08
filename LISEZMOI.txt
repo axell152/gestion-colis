@@ -1,16 +1,11 @@
-FICHIERS A TELEVERSER SUR GITHUB - controle et correction du numero de colis
-===========================================================================
-Seuls les fichiers modifies par cette evolution sont dans ce zip : tout le reste
-est deja sur GitHub. Chaque fichier va au meme chemin. Faites UN SEUL commit.
+FICHIERS A TELEVERSER SUR GITHUB - finition qui suit le code + suppression de reference
+=======================================================================================
+4 fichiers a REMPLACER (ils existent deja sur GitHub). Un SEUL commit. Aucun changement de base.
 
-NOUVEAU (1)
-  src/lib/numero-colis.ts            regle de format du numero (lettre de la finition + chiffres)
-
-A REMPLACER (5)
-  prisma/schema.prisma               ajoute "Modification numero" a l'historique et 2 colonnes pour garder
-                                     l'ancien et le nouveau numero (modifie la base au deploiement,
-                                     sans toucher aux donnees existantes)
-  src/lib/colis-actions.ts           avertissement a l'entree + action "corriger le numero d'un colis"
-  src/app/entree/page.tsx            page Entree : avertissement "numero inhabituel" avec confirmation
-  src/app/quantite/page.tsx          page Ajustements : bloc "Corriger le numero de ce colis" (BUREAU)
-  src/app/historique/page.tsx        affiche et filtre les corrections de numero
+  src/lib/colis-actions.ts                       corriger le code d'un colis recalcule aussi sa finition
+                                                 (ex : EPL4029B -> EPL4029G : le colis passe de Blanc a Gris)
+  src/app/quantite/page.tsx                      message "Finition changee : Blanc -> Gris. Son numero devrait
+                                                 maintenant commencer par G..." apres une correction de code
+  src/lib/reference-actions.ts                   action "supprimer une reference"
+  src/app/utilisateur/RechercheReferences.tsx    bouton Supprimer sur chaque reference (+ affichage corrige
+                                                 sur petit ecran)
