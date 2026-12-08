@@ -2,7 +2,10 @@
 // Regroupe les références d'un même produit (tailles + finition) sous une "famille" commune,
 // pour éviter de tirer plusieurs tailles du même produit dans un même inventaire tournant.
 
-const TAILLES_CONNUES = ['26', '29', '30', '31', '58']
+// Longueurs de barres en décimètres : 26 = 2,60 m, 29 = 2,90 m, 30 = 3,00 m, 31 = 3,10 m,
+// 58 = 5,80 m, 60 = 6,00 m. Pour qu'une nouvelle longueur regroupe les références d'un même
+// profil, il suffit de l'ajouter ici (2 chiffres, sous forme de texte).
+const TAILLES_CONNUES = ['26', '29', '30', '31', '58', '60']
 
 /**
  * Déduit la "famille" d'une référence.
