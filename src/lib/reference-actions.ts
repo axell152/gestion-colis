@@ -11,12 +11,27 @@ export type ReferenceCatalogueInfo = {
   libelle: string
   emplacement: string | null
   service: string | null
+  famille: string | null // famille choisie à la main ; null = famille automatique
 }
 
 type Resultat = { ok: boolean; message: string }
 
 function nettoyerEmplacement(valeur: string) {
   return valeur.trim().toUpperCase().replace(/\s+/g, ' ')
+}
+
+/**
+ * Nom de famille saisi à la main : majuscules, espaces remplacés par « - », lettres/chiffres/. _ - seulement.
+ * Vide = pas de famille choisie (famille automatique).
+ */
+function normaliserFamille(valeur: string): { ok: true; valeur: string | null } | { ok: false; message: string } {
+  const v = valeur.trim().toUpperCase().replace(/\s+/g, '-')
+  if (!v) return { ok: true, valeur: null }
+  if (v.length > 40) return { ok: false, message: 'Nom de famille trop long (40 caractères maximum).' }
+  if (!/^[A-Z0-9._-]+$/.test(v)) {
+    return { ok: false, message: 'Nom de famille invalide : lettres, chiffres, point, tiret et underscore uniquement.' }
+  }
+  return { ok: true, valeur: v }
 }
 
 /**
@@ -31,6 +46,7 @@ export async function ajouterReference(input: {
   libelle: string
   emplacement: string
   service: string
+  famille?: string
 }): Promise<Resultat> {
   const code = normaliserTexte(input.code)
   const libelle = input.libelle.trim()
@@ -43,6 +59,8 @@ export async function ajouterReference(input: {
   if (emplacement && !SERVICES_VALIDES.includes(service)) {
     return { ok: false, message: 'Avec un emplacement, merci de choisir un service (CLO, NEG ou PLA).' }
   }
+  const famille = normaliserFamille(input.famille ?? '')
+  if (!famille.ok) return { ok: false, message: famille.message }
 
   try {
     const existante = await prisma.referenceCatalogue.findFirst({
@@ -51,7 +69,7 @@ export async function ajouterReference(input: {
     if (existante) {
       return {
         ok: false,
-        message: `“${existante.code}” existe déjà dans le catalogue. Cherche-la dans « Modifier une référence » pour la changer.`,
+        message: `“${existante.code}” existe déjà dans le catalogue. Cherche-la dans la liste ci-dessous pour la modifier.`,
       }
     }
 
@@ -61,9 +79,11 @@ export async function ajouterReference(input: {
         libelle,
         emplacement: emplacement || null,
         service: emplacement ? service : null,
+        famille: famille.valeur,
       },
     })
     revalidatePath('/inventaire')
+    revalidatePath('/articles')
     return {
       ok: true,
       message: emplacement
@@ -96,6 +116,7 @@ export async function rechercherReferences(terme: string): Promise<ReferenceCata
     libelle: l.libelle,
     emplacement: l.emplacement,
     service: l.service,
+    famille: l.famille,
   }))
 }
 
@@ -112,6 +133,8 @@ export async function modifierReference(input: {
   emplacement: string
   service: string
   majColis: boolean
+  /** Absent = famille inchangée ; vide = retour à la famille automatique. */
+  famille?: string
 }): Promise<Resultat> {
   const libelle = input.libelle.trim()
   const emplacement = nettoyerEmplacement(input.emplacement)
@@ -121,6 +144,8 @@ export async function modifierReference(input: {
   if (emplacement && !SERVICES_VALIDES.includes(service)) {
     return { ok: false, message: 'Avec un emplacement, merci de choisir un service (CLO, NEG ou PLA).' }
   }
+  const famille = input.famille === undefined ? null : normaliserFamille(input.famille)
+  if (famille && !famille.ok) return { ok: false, message: famille.message }
 
   try {
     const avant = await prisma.referenceCatalogue.findUnique({ where: { code: input.code } })
@@ -133,6 +158,7 @@ export async function modifierReference(input: {
         libelle,
         emplacement: emplacement || null,
         service: emplacement ? service : null,
+        ...(famille && famille.ok ? { famille: famille.valeur } : {}),
       },
     })
 
@@ -146,6 +172,7 @@ export async function modifierReference(input: {
     }
 
     revalidatePath('/inventaire')
+    revalidatePath('/articles')
     return {
       ok: true,
       message:
@@ -184,8 +211,76 @@ export async function supprimerReference(code: string): Promise<Resultat> {
 
     await prisma.referenceCatalogue.delete({ where: { code: reference.code } })
     revalidatePath('/inventaire')
+    revalidatePath('/articles')
     return { ok: true, message: `“${reference.code}” a été supprimée du catalogue.` }
   } catch {
     return { ok: false, message: 'Erreur technique lors de la suppression de la référence.' }
+  }
+}
+
+const MAX_ARTICLES_PAR_REGROUPEMENT = 500
+
+/**
+ * Réunit les articles choisis dans une même famille d'inventaire.
+ * - Les articles d'une même famille sont comptés ensemble, dans le même inventaire.
+ * - Écrire le nom d'une famille automatique existante (ex : EPPACOB) y rattache les articles.
+ * - L'historique des comptages déjà faits est conservé (voir le tirage d'inventaire).
+ */
+export async function definirFamille(input: { codes: string[]; famille: string }): Promise<Resultat> {
+  const famille = normaliserFamille(input.famille)
+  if (!famille.ok) return { ok: false, message: famille.message }
+  if (!famille.valeur) {
+    return { ok: false, message: 'Merci de saisir un nom de famille (ou utilise « Remettre en automatique »).' }
+  }
+
+  const codes = Array.from(new Set(input.codes))
+  if (codes.length === 0) return { ok: false, message: 'Aucun article sélectionné.' }
+  if (codes.length > MAX_ARTICLES_PAR_REGROUPEMENT) {
+    return { ok: false, message: `Maximum ${MAX_ARTICLES_PAR_REGROUPEMENT} articles à la fois.` }
+  }
+
+  try {
+    const r = await prisma.referenceCatalogue.updateMany({
+      where: { code: { in: codes } },
+      data: { famille: famille.valeur },
+    })
+    revalidatePath('/inventaire')
+    revalidatePath('/articles')
+    return {
+      ok: true,
+      message:
+        r.count === 1
+          ? `1 article rattaché à la famille ${famille.valeur}.`
+          : `${r.count} articles réunis dans la famille ${famille.valeur}.`,
+    }
+  } catch {
+    return { ok: false, message: 'Erreur technique lors du regroupement.' }
+  }
+}
+
+/** Remet les articles choisis en famille automatique (déduite de leur code). */
+export async function retirerFamille(codes: string[]): Promise<Resultat> {
+  const liste = Array.from(new Set(codes))
+  if (liste.length === 0) return { ok: false, message: 'Aucun article sélectionné.' }
+  if (liste.length > MAX_ARTICLES_PAR_REGROUPEMENT) {
+    return { ok: false, message: `Maximum ${MAX_ARTICLES_PAR_REGROUPEMENT} articles à la fois.` }
+  }
+
+  try {
+    const r = await prisma.referenceCatalogue.updateMany({
+      where: { code: { in: liste } },
+      data: { famille: null },
+    })
+    revalidatePath('/inventaire')
+    revalidatePath('/articles')
+    return {
+      ok: true,
+      message:
+        r.count === 1
+          ? '1 article remis en famille automatique.'
+          : `${r.count} articles remis en famille automatique.`,
+    }
+  } catch {
+    return { ok: false, message: 'Erreur technique lors de la mise à jour.' }
   }
 }

@@ -75,3 +75,13 @@ export function derniereLettre(code: string): string {
   const dernier = c.slice(-1).toUpperCase()
   return dernier >= 'A' && dernier <= 'Z' ? dernier : ''
 }
+
+/**
+ * Famille réellement utilisée pour une référence :
+ * - celle choisie à la main si elle existe,
+ * - sinon la famille automatique déduite du code (règle ci-dessus).
+ */
+export function familleEffective(ref: { code: string; famille?: string | null }): string {
+  const manuelle = ref.famille?.trim()
+  return manuelle ? manuelle : extrairePrefixe(ref.code)
+}

@@ -46,6 +46,7 @@ model ReferenceCatalogue {
   // Champs ajoutés pour l'inventaire tournant (issus de INVENTAIRE TOURNANT GRAVESON.xlsm)
   emplacement String? // emplacement nominal de rangement (ex: "A60 110"), distinct de Colis.emplacement
   service     String? // "CLO" (service alu) ou "NEG"/"PLA" (service négoce)
+  famille     String? // famille choisie à la main pour l'inventaire tournant ; vide = famille automatique (déduite du code)
 }
 
 // Historique des familles déjà tirées, pour la règle "pas 2 fois en 6 mois"

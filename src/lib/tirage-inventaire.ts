@@ -1,4 +1,4 @@
-import { extrairePrefixe } from './famille'
+import { extrairePrefixe, familleEffective } from './famille'
 
 export type OptionsTirage = {
   /** Nombre de lignes visé par inventaire (une famille n'est jamais coupée en deux). */
@@ -37,7 +37,7 @@ function melanger<T>(tableau: T[], random: () => number): T[] {
  *
  * Tant qu'il existe au moins une référence, le résultat n'est jamais vide.
  */
-export function choisirFamilles<T extends { code: string }>(
+export function choisirFamilles<T extends { code: string; famille?: string | null }>(
   references: T[],
   dernierPassage: Map<string, Date>,
   options: OptionsTirage
@@ -54,10 +54,20 @@ export function choisirFamilles<T extends { code: string }>(
   // et filtrer dessus laissait certaines déclinaisons (ex. RPMR30BPL) jamais comptées.
   const parFamille = new Map<string, T[]>()
   for (const ref of references) {
-    const famille = extrairePrefixe(ref.code)
+    const famille = familleEffective(ref)
     const groupe = parFamille.get(famille)
     if (groupe) groupe.push(ref)
     else parFamille.set(famille, [ref])
+  }
+
+  // Références de chaque famille AUTOMATIQUE (celle qui se déduit du code), pour savoir si elle a été
+  // entièrement reprise dans un groupe choisi à la main.
+  const parFamilleAuto = new Map<string, T[]>()
+  for (const ref of references) {
+    const cle = extrairePrefixe(ref.code)
+    const groupe = parFamilleAuto.get(cle)
+    if (groupe) groupe.push(ref)
+    else parFamilleAuto.set(cle, [ref])
   }
 
   const dernierParFamille = new Map<string, Date>()
@@ -65,14 +75,25 @@ export function choisirFamilles<T extends { code: string }>(
   const anciennes: string[] = []
   const recentes: string[] = []
   for (const [famille, declinaisons] of parFamille) {
-    // Compatibilité : avant la correction de la règle de famille, certains produits
-    // (ex. EPP3D29A) étaient enregistrés dans l'historique sous leur code complet.
-    // On en tient compte pour ne pas les considérer comme "jamais comptés".
     let dernier = dernierPassage.get(famille)
+
+    // Compatibilité : l'historique d'avant un regroupement ne doit pas être perdu.
+    // - le code complet de chaque référence (ancien format de l'historique) : toujours repris ;
+    // - la famille automatique d'une référence : reprise seulement si TOUTE cette famille automatique
+    //   est dans ce groupe. Sinon (regroupement partiel), le reliquat de l'ancienne famille continue
+    //   d'être tiré à part, et son historique ferait croire à tort que ce groupe vient d'être compté.
+    const cles = new Set<string>()
     for (const d of declinaisons) {
-      const ancien = dernierPassage.get(d.code)
+      cles.add(d.code)
+      const auto = extrairePrefixe(d.code)
+      const membresAuto = parFamilleAuto.get(auto) ?? []
+      if (membresAuto.every((m) => familleEffective(m) === famille)) cles.add(auto)
+    }
+    for (const cle of cles) {
+      const ancien = dernierPassage.get(cle)
       if (ancien && (!dernier || ancien > dernier)) dernier = ancien
     }
+
     if (dernier) dernierParFamille.set(famille, dernier)
     if (!dernier) jamais.push(famille)
     else if (dernier < seuil) anciennes.push(famille)
