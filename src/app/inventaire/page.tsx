@@ -32,7 +32,22 @@ export default async function InventairePage() {
 
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BoutonGenerer dejaUnInventaire={inventaire !== null} />
-        {inventaire && <BoutonImprimer />}
+        {inventaire && (
+          <>
+            <BoutonImprimer
+              mode="comptage"
+              titre={`Inventaire tournant - ${depot} - ${inventaire.date.toISOString().slice(0, 10)} - comptage`}
+            >
+              🖨️ Imprimer pour le comptage
+            </BoutonImprimer>
+            <BoutonImprimer
+              mode="regule"
+              titre={`Inventaire tournant - ${depot} - ${inventaire.date.toISOString().slice(0, 10)} - régularisation`}
+            >
+              📄 Imprimer pour la régularisation
+            </BoutonImprimer>
+          </>
+        )}
       </div>
 
       {inventaire && (

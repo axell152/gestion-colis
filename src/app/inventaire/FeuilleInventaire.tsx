@@ -32,7 +32,10 @@ export function EnTeteFeuille({
       <div className="flex items-end justify-between border-b-2 border-black pb-3">
         <div>
           <p className="text-3xl font-bold leading-none">{depot}</p>
-          <p className="mt-2 text-base font-semibold uppercase tracking-widest">Inventaire tournant</p>
+          <p className="mt-2 text-base font-semibold uppercase tracking-widest">
+            Inventaire tournant
+            <span className="imp-regule-inline"> — Résultats du comptage</span>
+          </p>
         </div>
         <div className="text-right text-sm leading-6">
           <p>
@@ -42,20 +45,11 @@ export function EnTeteFeuille({
             Compté par : <strong>{compteParNom ?? '________________'}</strong>
           </p>
           <p>
-            {nbReferences} référence{nbReferences > 1 ? 's' : ''} à compter
+            {nbReferences} référence{nbReferences > 1 ? 's' : ''}
+            <span className="imp-comptage-inline"> à compter</span>
           </p>
         </div>
       </div>
-    </div>
-  )
-}
-
-/** Pied de la feuille imprimée : zones de signature. */
-export function PiedFeuille() {
-  return (
-    <div className="hidden print:flex mt-6 justify-between gap-8 text-sm">
-      <p className="flex-1 border-t border-black pt-1">Compté par (nom, signature)</p>
-      <p className="flex-1 border-t border-black pt-1">Vérifié par (nom, signature)</p>
     </div>
   )
 }
@@ -68,6 +62,16 @@ export function StyleImpression({ orientation = 'portrait' }: { orientation?: 'p
         @page { size: A4 ${orientation}; margin: 12mm; }
         html, body { background: #fff !important; }
         * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        /* Deux types de feuille, choisis par le bouton d'impression (body[data-impression]).
+           Sans choix (Ctrl+P), c'est la feuille de comptage. */
+        .imp-regule { display: none !important; }
+        .imp-regule-inline { display: none; }
+        body[data-impression="regule"] .imp-regule { display: table-cell !important; }
+        body[data-impression="regule"] .imp-regule-inline { display: inline; }
+        body[data-impression="regule"] .imp-comptage { display: none !important; }
+        body[data-impression="regule"] .imp-comptage-inline { display: none; }
+        body[data-impression="regule"] .imp-masque-regule { display: none !important; }
       }
     `}</style>
   )
@@ -98,14 +102,22 @@ export default function FeuilleInventaire({
             <tr>
               <th className="px-3 py-2 print:w-[26mm] print:border print:border-black">Code</th>
               <th className="px-3 py-2 print:border print:border-black">Libellé</th>
-              <th className="px-3 py-2 print:w-[30mm] print:border print:border-black">Emplacement</th>
+              <th className="imp-comptage px-3 py-2 print:w-[30mm] print:border print:border-black">Emplacement</th>
               <th className="px-3 py-2 print:w-[19mm] print:border print:border-black">Service</th>
-              <th className="px-2 py-2 print:w-[28mm] print:border print:border-black print:text-center">
-                <span className="print:hidden">Q. comptée</span>
-                <span className="hidden print:inline">Quantité comptée</span>
+
+              {/* À l'écran : saisie. Feuille de comptage : une case à remplir. Feuille de régularisation : les valeurs. */}
+              <th className="px-2 py-2 print:hidden">Q. comptée</th>
+              <th className="imp-comptage hidden px-2 py-2 text-center print:table-cell print:w-[28mm] print:border print:border-black">
+                Quantité comptée
               </th>
+              <th className="imp-regule hidden px-2 py-2 text-center print:w-[24mm] print:border print:border-black">Q. comptée</th>
+
               <th className="px-2 py-2 print:hidden">Q. dispo</th>
+              <th className="imp-regule hidden px-2 py-2 text-center print:w-[24mm] print:border print:border-black">Q. dispo</th>
+
               <th className="px-3 py-2 text-center print:hidden">Écart</th>
+              <th className="imp-regule hidden px-2 py-2 text-center print:w-[20mm] print:border print:border-black">Écart</th>
+
               <th className="px-3 py-2 print:hidden">Date</th>
               <th className="px-2 py-2 print:hidden"></th>
             </tr>
@@ -118,7 +130,6 @@ export default function FeuilleInventaire({
         </table>
       </div>
 
-      <PiedFeuille />
     </div>
   )
 }

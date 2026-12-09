@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { libelleDepot } from '@/lib/site'
 import BoutonImprimer from '../../BoutonImprimer'
-import { EnTeteFeuille, PiedFeuille, StyleImpression } from '../../FeuilleInventaire'
+import { EnTeteFeuille, StyleImpression } from '../../FeuilleInventaire'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,7 +42,9 @@ export default async function HistoriqueInventaireDetailPage({
           </h1>
           <p className="text-sm text-[#ADA695]">{depot}</p>
         </div>
-        <BoutonImprimer />
+        <BoutonImprimer mode="regule" titre={`Inventaire tournant - ${depot} - ${inventaire.date.toISOString().slice(0, 10)}`}>
+          🖨️ Imprimer les résultats
+        </BoutonImprimer>
       </div>
 
       <EnTeteFeuille
@@ -107,7 +109,6 @@ export default async function HistoriqueInventaireDetailPage({
         </table>
       </div>
 
-      <PiedFeuille />
     </main>
   )
 }

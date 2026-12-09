@@ -65,7 +65,7 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
 
         {/* Colis en surstock pour cette référence : prévient avant de compter */}
         {surstock && (
-          <div className="mt-1.5 max-w-md whitespace-normal rounded-md border border-[#E0B04A] bg-[#FFF8E6] px-2 py-1 text-xs text-[#7A5600] print:max-w-none print:border-black print:bg-white print:text-black">
+          <div className="imp-masque-regule mt-1.5 max-w-md whitespace-normal rounded-md border border-[#E0B04A] bg-[#FFF8E6] px-2 py-1 text-xs text-[#7A5600] print:max-w-none print:border-black print:bg-white print:text-black">
             <p className="font-semibold">Un ou plusieurs colis en surstock pour cette référence</p>
             <p>
               {surstock.nb} colis :{' '}
@@ -78,7 +78,7 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
           </div>
         )}
       </td>
-      <td className="px-3 py-2 text-sm print:text-xs text-[#ADA695] whitespace-nowrap align-top print:border print:border-gray-500 print:py-2 print:text-black">
+      <td className="imp-comptage px-3 py-2 text-sm print:text-xs text-[#ADA695] whitespace-nowrap align-top print:border print:border-gray-500 print:py-2 print:text-black">
         {ligne.emplacement}
       </td>
       <td className="px-3 py-2 text-sm print:text-xs text-[#ADA695] whitespace-nowrap align-top print:border print:border-gray-500 print:py-2 print:text-black">
@@ -96,11 +96,14 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
           className={champClass}
         />
       </td>
-      <td className="hidden px-2 py-2 align-top print:table-cell print:border print:border-gray-500">
+      <td className="imp-comptage hidden px-2 py-2 align-top print:table-cell print:border print:border-gray-500">
         <span className="mx-auto block h-8 w-[22mm] border border-black">&nbsp;</span>
       </td>
+      <td className="imp-regule hidden px-2 py-2 text-center text-sm align-top print:border print:border-gray-500 print:py-2">
+        {nComptee !== null ? nComptee : '—'}
+      </td>
 
-      {/* Q. dispo et écart : inutiles sur la feuille imprimée pour le prep */}
+      {/* Q. dispo et écart : absents de la feuille de comptage, présents sur celle de régularisation */}
       <td className="px-2 py-2 print:hidden">
         <input
           type="number"
@@ -111,7 +114,15 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
           className={champClass}
         />
       </td>
+      <td className="imp-regule hidden px-2 py-2 text-center text-sm align-top print:border print:border-gray-500 print:py-2">
+        {nDispo !== null ? nDispo : '—'}
+      </td>
       <td className={`px-3 py-2 text-sm text-center print:hidden ${differenceClass}`}>
+        {difference !== null ? difference : '—'}
+      </td>
+      <td
+        className={`imp-regule hidden px-2 py-2 text-center text-sm align-top print:border print:border-gray-500 print:py-2 ${differenceClass}`}
+      >
         {difference !== null ? difference : '—'}
       </td>
 
