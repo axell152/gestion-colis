@@ -1,8 +1,15 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
+import { libelleDepot } from '@/lib/site'
+import BoutonImprimer from '../../BoutonImprimer'
+import { EnTeteFeuille, PiedFeuille, StyleImpression } from '../../FeuilleInventaire'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata() {
+  return { title: `Inventaire tournant - ${libelleDepot()}` }
+}
 
 export default async function HistoriqueInventaireDetailPage({
   params,
@@ -18,29 +25,46 @@ export default async function HistoriqueInventaireDetailPage({
     notFound()
   }
 
+  const depot = libelleDepot()
+
   return (
     <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-      <Link href="/inventaire" className="text-sm text-[#005B9E] underline">
+      <StyleImpression orientation="landscape" />
+
+      <Link href="/inventaire" className="text-sm text-[#005B9E] underline print:hidden">
         ← Retour à l'inventaire
       </Link>
 
-      <h1 className="text-xl font-bold text-[#1A1A1A]">
-        Inventaire du {inventaire.date.toLocaleDateString('fr-FR')}
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
+        <div>
+          <h1 className="text-xl font-bold text-[#1A1A1A]">
+            Inventaire du {inventaire.date.toLocaleDateString('fr-FR')}
+          </h1>
+          <p className="text-sm text-[#ADA695]">{depot}</p>
+        </div>
+        <BoutonImprimer />
+      </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[#EAE4D9]">
-        <table className="w-full">
-          <thead className="bg-[#F5F1EA] text-left text-xs uppercase text-[#ADA695]">
+      <EnTeteFeuille
+        depot={depot}
+        date={inventaire.date}
+        compteParNom={inventaire.compteParNom}
+        nbReferences={inventaire.lignes.length}
+      />
+
+      <div className="overflow-x-auto rounded-xl border border-[#EAE4D9] print:overflow-visible print:rounded-none print:border-0">
+        <table className="w-full print:border-collapse print:border print:border-black">
+          <thead className="bg-[#F5F1EA] text-left text-xs uppercase text-[#ADA695] print:bg-gray-200 print:text-black">
             <tr>
-              <th className="px-3 py-2">Code</th>
-              <th className="px-3 py-2">Libellé</th>
-              <th className="px-3 py-2">Emplacement</th>
-              <th className="px-3 py-2">Service</th>
-              <th className="px-2 py-2">Q. comptée</th>
-              <th className="px-2 py-2">Q. dispo</th>
-              <th className="px-3 py-2 text-center">Écart</th>
-              <th className="px-3 py-2">Compté par</th>
-              <th className="px-3 py-2">Date</th>
+              <th className="px-3 py-2 print:border print:border-black">Code</th>
+              <th className="px-3 py-2 print:border print:border-black">Libellé</th>
+              <th className="px-3 py-2 print:border print:border-black">Emplacement</th>
+              <th className="px-3 py-2 print:border print:border-black">Service</th>
+              <th className="px-2 py-2 print:border print:border-black">Q. comptée</th>
+              <th className="px-2 py-2 print:border print:border-black">Q. dispo</th>
+              <th className="px-3 py-2 text-center print:border print:border-black">Écart</th>
+              <th className="px-3 py-2 print:border print:border-black">Compté par</th>
+              <th className="px-3 py-2 print:border print:border-black">Date</th>
             </tr>
           </thead>
           <tbody>
@@ -60,20 +84,20 @@ export default async function HistoriqueInventaireDetailPage({
                       : 'text-[#1A1A1A] font-semibold'
 
               return (
-                <tr key={ligne.id} className="border-b border-[#F5F1EA]">
-                  <td className="px-3 py-2 text-sm font-medium whitespace-nowrap">{ligne.code}</td>
-                  <td className="px-3 py-2 text-sm whitespace-nowrap">{ligne.libelle}</td>
-                  <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap">{ligne.emplacement}</td>
-                  <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap">{ligne.service}</td>
-                  <td className="px-2 py-2 text-sm text-center">{ligne.quantiteComptee ?? '—'}</td>
-                  <td className="px-2 py-2 text-sm text-center">{ligne.quantiteDispo ?? '—'}</td>
+                <tr key={ligne.id} className="border-b border-[#F5F1EA] print:break-inside-avoid">
+                  <td className="px-3 py-2 text-sm font-medium whitespace-nowrap print:border print:border-gray-500 print:text-black">{ligne.code}</td>
+                  <td className="px-3 py-2 text-sm whitespace-nowrap print:border print:border-gray-500 print:text-black">{ligne.libelle}</td>
+                  <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap print:border print:border-gray-500 print:text-black">{ligne.emplacement}</td>
+                  <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap print:border print:border-gray-500 print:text-black">{ligne.service}</td>
+                  <td className="px-2 py-2 text-sm text-center print:border print:border-gray-500 print:text-black">{ligne.quantiteComptee ?? '—'}</td>
+                  <td className="px-2 py-2 text-sm text-center print:border print:border-gray-500 print:text-black">{ligne.quantiteDispo ?? '—'}</td>
                   <td className={`px-3 py-2 text-sm text-center ${differenceClass}`}>
                     {difference !== null ? difference : '—'}
                   </td>
-                  <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap">
+                  <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap print:border print:border-gray-500 print:text-black">
                     {ligne.compteParNom ?? '—'}
                   </td>
-                  <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap">
+                  <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap print:border print:border-gray-500 print:text-black">
                     {ligne.dateComptage ? new Date(ligne.dateComptage).toLocaleString('fr-FR') : '—'}
                   </td>
                 </tr>
@@ -82,6 +106,8 @@ export default async function HistoriqueInventaireDetailPage({
           </tbody>
         </table>
       </div>
+
+      <PiedFeuille />
     </main>
   )
 }

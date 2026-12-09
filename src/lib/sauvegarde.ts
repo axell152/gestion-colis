@@ -1,4 +1,5 @@
 import { prisma } from './prisma'
+import { siteCourant } from './site'
 import { gzipSync, gunzipSync } from 'zlib'
 import { timingSafeEqual } from 'crypto'
 
@@ -17,9 +18,6 @@ export const VERSION_SAUVEGARDE = 1
 
 const TAILLE_LOT = 1000
 
-export function siteCourant(): 'saint-priest' | 'graveson' {
-  return process.env.SITE_INVENTAIRE === 'saint-priest' ? 'saint-priest' : 'graveson'
-}
 
 /**
  * Vérifie le code de sécurité saisi sur la page. L'app n'a pas de connexion par personne :

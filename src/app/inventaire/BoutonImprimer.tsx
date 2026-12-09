@@ -6,7 +6,7 @@ const boutonClass =
 export default function BoutonImprimer() {
   return (
     <button onClick={() => window.print()} className={boutonClass}>
-      🖨️ Imprimer la feuille
+      🖨️ Imprimer l'inventaire
     </button>
   )
 }

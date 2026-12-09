@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { enregistrerComptage, supprimerLigne } from '@/lib/inventaire-actions'
+import type { Surstock } from '@/lib/surstock'
 
 const champClass =
   'w-20 px-2 py-2 text-base text-center rounded-lg border border-[#D9D2C4] bg-white text-[#1A1A1A] focus:outline-none focus:border-[#005B9E] focus:ring-2 focus:ring-[#005B9E]/20'
@@ -17,7 +18,7 @@ type Ligne = {
   dateComptage: Date | null
 }
 
-export default function LigneComptage({ ligne }: { ligne: Ligne }) {
+export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surstock?: Surstock }) {
   const [comptee, setComptee] = useState<string>(ligne.quantiteComptee?.toString() ?? '')
   const [dispo, setDispo] = useState<string>(ligne.quantiteDispo?.toString() ?? '')
   const [isPending, startTransition] = useTransition()
@@ -52,12 +53,37 @@ export default function LigneComptage({ ligne }: { ligne: Ligne }) {
           ? 'text-[#0046C8] font-bold'
           : 'text-[#1A1A1A] font-semibold'
 
+  const MAX_COLIS_AFFICHES = 5
+
   return (
-    <tr className="border-b border-[#F5F1EA]">
-      <td className="px-3 py-2 text-sm font-medium whitespace-nowrap">{ligne.code}</td>
-      <td className="px-3 py-2 text-sm whitespace-nowrap">{ligne.libelle}</td>
-      <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap">{ligne.emplacement}</td>
-      <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap">{ligne.service}</td>
+    <tr className="border-b border-[#F5F1EA] print:break-inside-avoid">
+      <td className="px-3 py-2 text-sm print:text-xs font-medium whitespace-nowrap align-top print:border print:border-gray-500 print:py-2">
+        {ligne.code}
+      </td>
+      <td className="px-3 py-2 text-sm print:text-xs whitespace-nowrap align-top print:whitespace-normal print:border print:border-gray-500 print:py-2">
+        {ligne.libelle}
+
+        {/* Colis en surstock pour cette référence : prévient avant de compter */}
+        {surstock && (
+          <div className="mt-1.5 max-w-md whitespace-normal rounded-md border border-[#E0B04A] bg-[#FFF8E6] px-2 py-1 text-xs text-[#7A5600] print:max-w-none print:border-black print:bg-white print:text-black">
+            <p className="font-semibold">Un ou plusieurs colis en surstock pour cette référence</p>
+            <p>
+              {surstock.nb} colis :{' '}
+              {surstock.colis
+                .slice(0, MAX_COLIS_AFFICHES)
+                .map((c) => `${c.numeroColis} (${c.emplacement})`)
+                .join(', ')}
+              {surstock.nb > MAX_COLIS_AFFICHES && ` et ${surstock.nb - MAX_COLIS_AFFICHES} autre(s)`}
+            </p>
+          </div>
+        )}
+      </td>
+      <td className="px-3 py-2 text-sm print:text-xs text-[#ADA695] whitespace-nowrap align-top print:border print:border-gray-500 print:py-2 print:text-black">
+        {ligne.emplacement}
+      </td>
+      <td className="px-3 py-2 text-sm print:text-xs text-[#ADA695] whitespace-nowrap align-top print:border print:border-gray-500 print:py-2 print:text-black">
+        {ligne.service}
+      </td>
 
       {/* Q. comptée : champ de saisie à l'écran, ligne vierge à l'impression */}
       <td className="px-2 py-2 print:hidden">
@@ -70,8 +96,8 @@ export default function LigneComptage({ ligne }: { ligne: Ligne }) {
           className={champClass}
         />
       </td>
-      <td className="hidden px-2 py-2 print:table-cell">
-        <span className="inline-block w-16 border-b border-black">&nbsp;</span>
+      <td className="hidden px-2 py-2 align-top print:table-cell print:border print:border-gray-500">
+        <span className="mx-auto block h-8 w-[22mm] border border-black">&nbsp;</span>
       </td>
 
       {/* Q. dispo et écart : inutiles sur la feuille imprimée pour le prep */}
