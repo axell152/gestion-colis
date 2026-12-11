@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Fragment } from 'react'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { libelleDepot } from '@/lib/site'
@@ -8,7 +9,7 @@ import { EnTeteFeuille, StyleImpression } from '../../FeuilleInventaire'
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata() {
-  return { title: `Inventaire tournant - ${libelleDepot()}` }
+  return { title: `Historique inventaire - ${libelleDepot()}` }
 }
 
 export default async function HistoriqueInventaireDetailPage({
@@ -26,23 +27,25 @@ export default async function HistoriqueInventaireDetailPage({
   }
 
   const depot = libelleDepot()
+  const titreInventaire = inventaire.type === 'FIN_ANNEE' ? "Inventaire de fin d'année" : 'Inventaire tournant'
+  const retourHref = inventaire.type === 'FIN_ANNEE' ? '/inventaire-fin-annee' : '/inventaire'
 
   return (
     <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
       <StyleImpression orientation="landscape" />
 
-      <Link href="/inventaire" className="text-sm text-[#005B9E] underline print:hidden">
+      <Link href={retourHref} className="text-sm text-[#005B9E] underline print:hidden">
         ← Retour à l'inventaire
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-xl font-bold text-[#1A1A1A]">
-            Inventaire du {inventaire.date.toLocaleDateString('fr-FR')}
+            {titreInventaire} du {inventaire.date.toLocaleDateString('fr-FR')}
           </h1>
           <p className="text-sm text-[#ADA695]">{depot}</p>
         </div>
-        <BoutonImprimer mode="regule" titre={`Inventaire tournant - ${depot} - ${inventaire.date.toISOString().slice(0, 10)}`}>
+        <BoutonImprimer mode="regule" titre={`${titreInventaire} - ${depot} - ${inventaire.date.toISOString().slice(0, 10)}`}>
           🖨️ Imprimer les résultats
         </BoutonImprimer>
       </div>
@@ -52,6 +55,7 @@ export default async function HistoriqueInventaireDetailPage({
         date={inventaire.date}
         compteParNom={inventaire.compteParNom}
         nbReferences={inventaire.lignes.length}
+        titre={titreInventaire}
       />
 
       <div className="overflow-x-auto rounded-xl border border-[#EAE4D9] print:overflow-visible print:rounded-none print:border-0">
@@ -70,7 +74,11 @@ export default async function HistoriqueInventaireDetailPage({
             </tr>
           </thead>
           <tbody>
-            {inventaire.lignes.map((ligne) => {
+            {inventaire.lignes.map((ligne, index) => {
+              const zone = (ligne.emplacement ?? 'Sans zone').trim().split(/\s+/)[0]
+              const zonePrecedente = index > 0
+                ? (inventaire.lignes[index - 1].emplacement ?? 'Sans zone').trim().split(/\s+/)[0]
+                : null
               const difference =
                 ligne.quantiteComptee !== null && ligne.quantiteDispo !== null
                   ? ligne.quantiteComptee - ligne.quantiteDispo
@@ -86,7 +94,15 @@ export default async function HistoriqueInventaireDetailPage({
                       : 'text-[#1A1A1A] font-semibold'
 
               return (
-                <tr key={ligne.id} className="border-b border-[#F5F1EA] print:break-inside-avoid">
+                <Fragment key={ligne.id}>
+                  {inventaire.type === 'FIN_ANNEE' && zone !== zonePrecedente && (
+                    <tr className="bg-[#EAF1F6] print:bg-gray-200">
+                      <td colSpan={9} className="px-3 py-2 text-sm font-bold text-[#153B59] print:border print:border-black print:text-black">
+                        ZONE {zone}
+                      </td>
+                    </tr>
+                  )}
+                <tr className="border-b border-[#F5F1EA] print:break-inside-avoid">
                   <td className="px-3 py-2 text-sm font-medium whitespace-nowrap print:border print:border-gray-500 print:text-black">{ligne.code}</td>
                   <td className="px-3 py-2 text-sm whitespace-nowrap print:border print:border-gray-500 print:text-black">{ligne.libelle}</td>
                   <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap print:border print:border-gray-500 print:text-black">{ligne.emplacement}</td>
@@ -103,6 +119,7 @@ export default async function HistoriqueInventaireDetailPage({
                     {ligne.dateComptage ? new Date(ligne.dateComptage).toLocaleString('fr-FR') : '—'}
                   </td>
                 </tr>
+                </Fragment>
               )
             })}
           </tbody>

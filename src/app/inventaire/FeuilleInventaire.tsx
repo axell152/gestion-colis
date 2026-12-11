@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import LigneComptage from './LigneComptage'
 import type { Surstock } from '@/lib/surstock'
 
@@ -21,11 +22,13 @@ export function EnTeteFeuille({
   date,
   compteParNom,
   nbReferences,
+  titre = 'Inventaire tournant',
 }: {
   depot: string
   date: Date
   compteParNom: string | null
   nbReferences: number
+  titre?: string
 }) {
   return (
     <div className="hidden print:block mb-3">
@@ -33,7 +36,7 @@ export function EnTeteFeuille({
         <div>
           <p className="text-3xl font-bold leading-none">{depot}</p>
           <p className="mt-2 text-base font-semibold uppercase tracking-widest">
-            Inventaire tournant
+            {titre}
             <span className="imp-regule-inline"> — Résultats du comptage</span>
           </p>
         </div>
@@ -81,10 +84,14 @@ export default function FeuilleInventaire({
   inventaire,
   depot,
   surstock,
+  titre = 'Inventaire tournant',
+  regrouperParZone = false,
 }: {
   inventaire: { date: Date; compteParNom: string | null; lignes: LigneInv[] }
   depot: string
   surstock: Record<string, Surstock>
+  titre?: string
+  regrouperParZone?: boolean
 }) {
   return (
     <div>
@@ -94,6 +101,7 @@ export default function FeuilleInventaire({
         date={inventaire.date}
         compteParNom={inventaire.compteParNom}
         nbReferences={inventaire.lignes.length}
+        titre={titre}
       />
 
       <div className="overflow-x-auto rounded-xl border border-[#EAE4D9] print:overflow-visible print:rounded-none print:border-0">
@@ -123,9 +131,24 @@ export default function FeuilleInventaire({
             </tr>
           </thead>
           <tbody>
-            {inventaire.lignes.map((ligne) => (
-              <LigneComptage key={ligne.id} ligne={ligne} surstock={surstock[ligne.code]} />
-            ))}
+            {inventaire.lignes.map((ligne, index) => {
+              const zone = (ligne.emplacement ?? 'Sans zone').trim().split(/\s+/)[0]
+              const zonePrecedente = index > 0
+                ? (inventaire.lignes[index - 1].emplacement ?? 'Sans zone').trim().split(/\s+/)[0]
+                : null
+              return (
+                <Fragment key={ligne.id}>
+                  {regrouperParZone && zone !== zonePrecedente && (
+                    <tr className="bg-[#EAF1F6] print:bg-gray-200">
+                      <td colSpan={9} className="px-3 py-2 text-sm font-bold text-[#153B59] print:border print:border-black print:text-black">
+                        ZONE {zone}
+                      </td>
+                    </tr>
+                  )}
+                  <LigneComptage ligne={ligne} surstock={surstock[ligne.code]} />
+                </Fragment>
+              )
+            })}
           </tbody>
         </table>
       </div>
