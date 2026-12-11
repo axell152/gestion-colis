@@ -62,8 +62,13 @@ export function StyleImpression({ orientation = 'portrait' }: { orientation?: 'p
   return (
     <style>{`
       @media print {
-        @page { size: A4 ${orientation}; margin: 12mm; }
-        html, body { background: #fff !important; }
+        @page { size: A4 ${orientation}; margin: 8mm; }
+        html, body { background: #fff !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        .inventaire-fin-annee-print { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+        .feuille-inventaire { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+        .feuille-inventaire > div, .feuille-inventaire table { width: 100% !important; max-width: none !important; }
+        .feuille-inventaire table { table-layout: fixed !important; }
+        .feuille-inventaire th, .feuille-inventaire td { padding: 1.5mm 2mm !important; font-size: 9pt !important; }
         * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
         /* Deux types de feuille, choisis par le bouton d'impression (body[data-impression]).
@@ -86,16 +91,18 @@ export default function FeuilleInventaire({
   surstock,
   titre = 'Inventaire tournant',
   regrouperParZone = false,
+  orientation = 'portrait',
 }: {
   inventaire: { date: Date; compteParNom: string | null; lignes: LigneInv[] }
   depot: string
   surstock: Record<string, Surstock>
   titre?: string
   regrouperParZone?: boolean
+  orientation?: 'portrait' | 'landscape'
 }) {
   return (
-    <div>
-      <StyleImpression />
+    <div className="feuille-inventaire">
+      <StyleImpression orientation={orientation} />
       <EnTeteFeuille
         depot={depot}
         date={inventaire.date}
