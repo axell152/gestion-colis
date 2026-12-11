@@ -29,7 +29,7 @@ export default async function InventaireFinAnneePage() {
     : {}
 
   return (
-    <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <main className="inventaire-fin-annee-print max-w-6xl mx-auto px-4 py-6 space-y-6">
       <div className="print:hidden">
         <h1 className="text-xl font-bold text-[#1A1A1A]">Inventaire de fin d'année</h1>
         <p className="text-sm text-[#ADA695]">{depot}</p>
@@ -74,6 +74,7 @@ export default async function InventaireFinAnneePage() {
             surstock={surstock}
             titre="Inventaire de fin d'année"
             regrouperParZone
+            orientation="landscape"
           />
         </div>
       )}
