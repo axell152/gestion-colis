@@ -48,7 +48,7 @@ export function EnTeteFeuille({
             Compté par : <strong>{compteParNom ?? '________________'}</strong>
           </p>
           <p>
-            {nbReferences} référence{nbReferences > 1 ? 's' : ''}
+            <span data-inv-count>{nbReferences} référence{nbReferences > 1 ? 's' : ''}</span>
             <span className="imp-comptage-inline"> à compter</span>
           </p>
         </div>
@@ -139,7 +139,7 @@ export default function FeuilleInventaire({
               return (
                 <Fragment key={ligne.id}>
                   {regrouperParZone && zone !== zonePrecedente && (
-                    <tr className="bg-[#EAF1F6] print:bg-gray-200">
+                    <tr data-inv-zone={zone} className="bg-[#EAF1F6] print:bg-gray-200">
                       <td colSpan={9} className="px-3 py-2 text-sm font-bold text-[#153B59] print:border print:border-black print:text-black">
                         ZONE {zone}
                       </td>

@@ -6,7 +6,7 @@ import {
 } from '@/lib/inventaire-actions'
 import BoutonGenererFinAnnee from './BoutonGenererFinAnnee'
 import AjouterLigneFinAnnee from './AjouterLigneFinAnnee'
-import BoutonImprimer from '../inventaire/BoutonImprimer'
+import ImpressionSelectionFinAnnee from './ImpressionSelectionFinAnnee'
 import SelectionneurCompteur from '../inventaire/SelectionneurCompteur'
 import RechercheProduit from '../inventaire/RechercheProduit'
 import FeuilleInventaire from '../inventaire/FeuilleInventaire'
@@ -41,20 +41,11 @@ export default async function InventaireFinAnneePage() {
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BoutonGenererFinAnnee dejaUnInventaire={inventaire !== null} />
         {inventaire && (
-          <>
-            <BoutonImprimer
-              mode="comptage"
-              titre={`Inventaire de fin d'année - ${depot} - ${inventaire.date.toISOString().slice(0, 10)} - comptage`}
-            >
-              🖨️ Imprimer pour le comptage
-            </BoutonImprimer>
-            <BoutonImprimer
-              mode="regule"
-              titre={`Inventaire de fin d'année - ${depot} - ${inventaire.date.toISOString().slice(0, 10)} - régularisation`}
-            >
-              📄 Imprimer pour la régularisation
-            </BoutonImprimer>
-          </>
+          <ImpressionSelectionFinAnnee
+            emplacements={inventaire.lignes.map((ligne) => ligne.emplacement ?? '')}
+            depot={depot}
+            date={inventaire.date.toISOString().slice(0, 10)}
+          />
         )}
       </div>
 
