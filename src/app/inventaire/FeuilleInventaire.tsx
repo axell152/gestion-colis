@@ -67,8 +67,47 @@ export function StyleImpression({ orientation = 'portrait' }: { orientation?: 'p
         .inventaire-fin-annee-print { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
         .feuille-inventaire { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
         .feuille-inventaire > div, .feuille-inventaire table { width: 100% !important; max-width: none !important; }
-        .feuille-inventaire table { table-layout: fixed !important; }
-        .feuille-inventaire th, .feuille-inventaire td { padding: 1.5mm 2mm !important; font-size: 9pt !important; }
+        .feuille-inventaire table {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+
+.feuille-inventaire th,
+.feuille-inventaire td {
+  padding: 1.5mm 2mm !important;
+  font-size: 9pt !important;
+}
+
+body[data-impression="regule"] .feuille-inventaire table {
+  table-layout: fixed !important;
+}
+
+body[data-impression="regule"] .feuille-inventaire th:nth-child(1),
+body[data-impression="regule"] .feuille-inventaire td:nth-child(1) {
+  width: 26mm !important;
+}
+
+body[data-impression="regule"] .feuille-inventaire th:nth-child(2),
+body[data-impression="regule"] .feuille-inventaire td:nth-child(2) {
+  width: auto !important;
+}
+
+body[data-impression="regule"] .feuille-inventaire th:nth-child(4),
+body[data-impression="regule"] .feuille-inventaire td:nth-child(4) {
+  width: 25mm !important;
+}
+
+body[data-impression="regule"] .feuille-inventaire th:nth-child(7),
+body[data-impression="regule"] .feuille-inventaire td:nth-child(7),
+body[data-impression="regule"] .feuille-inventaire th:nth-child(9),
+body[data-impression="regule"] .feuille-inventaire td:nth-child(9) {
+  width: 24mm !important;
+}
+
+body[data-impression="regule"] .feuille-inventaire th:nth-child(11),
+body[data-impression="regule"] .feuille-inventaire td:nth-child(11) {
+  width: 20mm !important;
+}
         * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
         /* Deux types de feuille, choisis par le bouton d'impression (body[data-impression]).
