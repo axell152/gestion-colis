@@ -80,7 +80,6 @@ export function StyleImpression({ orientation = 'portrait' }: { orientation?: 'p
         body[data-impression="regule"] .imp-comptage { display: none !important; }
         body[data-impression="regule"] .imp-comptage-inline { display: none; }
         body[data-impression="regule"] .imp-masque-regule { display: none !important; }
-        body[data-impression="regule"] .imp-comptage {cdisplay: none !important; }
       }
     `}</style>
   )
