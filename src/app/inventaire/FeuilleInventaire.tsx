@@ -80,6 +80,7 @@ export function StyleImpression({ orientation = 'portrait' }: { orientation?: 'p
         body[data-impression="regule"] .imp-comptage { display: none !important; }
         body[data-impression="regule"] .imp-comptage-inline { display: none; }
         body[data-impression="regule"] .imp-masque-regule { display: none !important; }
+        body[data-impression="regule"] .imp-comptage {cdisplay: none !important; }
       }
     `}</style>
   )
@@ -146,12 +147,23 @@ export default function FeuilleInventaire({
               return (
                 <Fragment key={ligne.id}>
                   {regrouperParZone && zone !== zonePrecedente && (
-                    <tr data-inv-zone={zone} className="bg-[#EAF1F6] print:bg-gray-200">
-                      <td colSpan={7} className="px-3 py-2 text-sm font-bold text-[#153B59] print:border print:border-black print:text-black">
-                        ZONE {zone}
-                      </td>
-                    </tr>
-                  )}
+  <tr data-inv-zone={zone} className="bg-[#EAF1F6] print:bg-gray-200">
+    {/* Affichage écran : 13 colonnes */}
+    <td colSpan={13} className="px-3 py-2 text-sm font-bold text-[#153B59] print:hidden">
+      ZONE {zone}
+    </td>
+
+    {/* Impression comptage : 5 colonnes */}
+    <td colSpan={5} className="hidden px-3 py-2 text-sm font-bold text-[#153B59] print:table-cell print:border print:border-black print:text-black">
+      ZONE {zone}
+    </td>
+
+    {/* Impression régularisation : 6 colonnes */}
+    <td colSpan={6} className="imp-regule hidden px-3 py-2 text-sm font-bold text-[#153B59] print:border print:border-black print:text-black">
+      ZONE {zone}
+    </td>
+  </tr>
+)}
                   <LigneComptage ligne={ligne} surstock={surstock[ligne.code]} />
                 </Fragment>
               )
