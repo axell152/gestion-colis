@@ -58,71 +58,125 @@ export function EnTeteFeuille({
 }
 
 /** Réglages de la page imprimée : A4 (portrait par défaut), marges, couleurs conservées. */
+
 export function StyleImpression({ orientation = 'portrait' }: { orientation?: 'portrait' | 'landscape' }) {
   return (
     <style>{`
       @media print {
-        @page { size: A4 ${orientation}; margin: 8mm; }
-        html, body { background: #fff !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
-        .inventaire-fin-annee-print { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
-        .feuille-inventaire { display: block !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
-        .feuille-inventaire > div, .feuille-inventaire table { width: 100% !important; max-width: none !important; }
+        @page {
+          size: A4 ${orientation};
+          margin: 8mm;
+        }
+
+        html, body {
+          background: #fff !important;
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+
+        .inventaire-fin-annee-print {
+          width: 100% !important;
+          max-width: none !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+
+        .feuille-inventaire {
+          display: block !important;
+          width: 100% !important;
+          max-width: none !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          box-sizing: border-box !important;
+        }
+
+        .feuille-inventaire > div {
+          width: 100% !important;
+          max-width: none !important;
+        }
+
         .feuille-inventaire table {
-  table-layout: auto !important;
-  width: 100% !important;
-}
+          width: 100% !important;
+          min-width: 100% !important;
+          max-width: 100% !important;
+          table-layout: fixed !important;
+          box-sizing: border-box !important;
+        }
 
-.feuille-inventaire th,
-.feuille-inventaire td {
-  padding: 1.5mm 2mm !important;
-  font-size: 9pt !important;
-}
+        .feuille-inventaire th,
+        .feuille-inventaire td {
+          padding: 1.5mm 2mm !important;
+          font-size: 9pt !important;
+        }
 
-body[data-impression="regule"] .feuille-inventaire table {
-  table-layout: fixed !important;
-}
+        /* Répartition spécifique à la régularisation */
+        body[data-impression="regule"] .feuille-inventaire th:nth-child(1),
+        body[data-impression="regule"] .feuille-inventaire td:nth-child(1) {
+          width: 14% !important;
+        }
 
-body[data-impression="regule"] .feuille-inventaire th:nth-child(1),
-body[data-impression="regule"] .feuille-inventaire td:nth-child(1) {
-  width: 26mm !important;
-}
+        body[data-impression="regule"] .feuille-inventaire th:nth-child(2),
+        body[data-impression="regule"] .feuille-inventaire td:nth-child(2) {
+          width: 42% !important;
+          white-space: normal !important;
+        }
 
-body[data-impression="regule"] .feuille-inventaire th:nth-child(2),
-body[data-impression="regule"] .feuille-inventaire td:nth-child(2) {
-  width: auto !important;
-}
+        body[data-impression="regule"] .feuille-inventaire th:nth-child(4),
+        body[data-impression="regule"] .feuille-inventaire td:nth-child(4) {
+          width: 13% !important;
+        }
 
-body[data-impression="regule"] .feuille-inventaire th:nth-child(4),
-body[data-impression="regule"] .feuille-inventaire td:nth-child(4) {
-  width: 25mm !important;
-}
+        body[data-impression="regule"] .feuille-inventaire th:nth-child(7),
+        body[data-impression="regule"] .feuille-inventaire td:nth-child(7),
+        body[data-impression="regule"] .feuille-inventaire th:nth-child(9),
+        body[data-impression="regule"] .feuille-inventaire td:nth-child(9) {
+          width: 11% !important;
+        }
 
-body[data-impression="regule"] .feuille-inventaire th:nth-child(7),
-body[data-impression="regule"] .feuille-inventaire td:nth-child(7),
-body[data-impression="regule"] .feuille-inventaire th:nth-child(9),
-body[data-impression="regule"] .feuille-inventaire td:nth-child(9) {
-  width: 24mm !important;
-}
+        body[data-impression="regule"] .feuille-inventaire th:nth-child(11),
+        body[data-impression="regule"] .feuille-inventaire td:nth-child(11) {
+          width: 9% !important;
+        }
 
-body[data-impression="regule"] .feuille-inventaire th:nth-child(11),
-body[data-impression="regule"] .feuille-inventaire td:nth-child(11) {
-  width: 20mm !important;
-}
-        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        * {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
 
-        /* Deux types de feuille, choisis par le bouton d'impression (body[data-impression]).
-           Sans choix (Ctrl+P), c'est la feuille de comptage. */
-        .imp-regule { display: none !important; }
-        .imp-regule-inline { display: none; }
-        body[data-impression="regule"] .imp-regule { display: table-cell !important; }
-        body[data-impression="regule"] .imp-regule-inline { display: inline; }
-        body[data-impression="regule"] .imp-comptage { display: none !important; }
-        body[data-impression="regule"] .imp-comptage-inline { display: none; }
-        body[data-impression="regule"] .imp-masque-regule { display: none !important; }
+        /* Choix des colonnes */
+        .imp-regule {
+          display: none !important;
+        }
+
+        .imp-regule-inline {
+          display: none;
+        }
+
+        body[data-impression="regule"] .imp-regule {
+          display: table-cell !important;
+        }
+
+        body[data-impression="regule"] .imp-regule-inline {
+          display: inline;
+        }
+
+        body[data-impression="regule"] .imp-comptage {
+          display: none !important;
+        }
+
+        body[data-impression="regule"] .imp-comptage-inline {
+          display: none;
+        }
+
+        body[data-impression="regule"] .imp-masque-regule {
+          display: none !important;
+        }
       }
     `}</style>
   )
 }
+
 
 export default function FeuilleInventaire({
   inventaire,
