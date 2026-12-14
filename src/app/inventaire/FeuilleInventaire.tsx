@@ -147,7 +147,7 @@ export default function FeuilleInventaire({
                 <Fragment key={ligne.id}>
                   {regrouperParZone && zone !== zonePrecedente && (
                     <tr data-inv-zone={zone} className="bg-[#EAF1F6] print:bg-gray-200">
-                      <td colSpan={9} className="px-3 py-2 text-sm font-bold text-[#153B59] print:border print:border-black print:text-black">
+                      <td colSpan={7} className="px-3 py-2 text-sm font-bold text-[#153B59] print:border print:border-black print:text-black">
                         ZONE {zone}
                       </td>
                     </tr>
