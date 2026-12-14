@@ -60,6 +60,8 @@ model FamilleHistorique {
 
 model InventaireTournant {
   id           String                    @id @default(cuid())
+  // TOURNANT = tirage aléatoire ; FIN_ANNEE = inventaire exhaustif trié par emplacement
+  type         String                    @default("TOURNANT")
   date         DateTime                  @default(now())
   compteParNom String?                   // personne désignée pour compter cet inventaire (choix unique)
   lignes       LigneInventaireTournant[]
@@ -69,6 +71,7 @@ model LigneInventaireTournant {
   id               String              @id @default(cuid())
   inventaire       InventaireTournant  @relation(fields: [inventaireId], references: [id])
   inventaireId     String
+  ordre            Int                 @default(0) // ordre d'affichage, notamment pour l'inventaire exhaustif
   code             String
   libelle          String
   emplacement      String?

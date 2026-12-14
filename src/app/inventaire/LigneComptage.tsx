@@ -56,7 +56,12 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
   const MAX_COLIS_AFFICHES = 5
 
   return (
-    <tr className="border-b border-[#F5F1EA] print:break-inside-avoid">
+    <tr
+      data-inv-row="true"
+      data-zone={(ligne.emplacement ?? 'Sans zone').trim().split(/\s+/)[0]}
+      data-emplacement={ligne.emplacement ?? ''}
+      className="border-b border-[#F5F1EA] print:break-inside-avoid"
+    >
       <td className="px-3 py-2 text-sm print:text-xs font-medium whitespace-nowrap align-top print:border print:border-gray-500 print:py-2">
         {ligne.code}
       </td>
