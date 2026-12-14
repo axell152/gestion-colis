@@ -74,7 +74,6 @@ export default async function InventaireFinAnneePage() {
             surstock={surstock}
             titre="Inventaire de fin d'année"
             regrouperParZone
-            orientation="landscape"
           />
         </div>
       )}
