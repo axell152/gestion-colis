@@ -125,12 +125,12 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
         {nDispo !== null ? nDispo : '—'}
       </td>
       <td className={`px-3 py-2 text-sm text-center print:hidden ${differenceClass}`}>
-        {difference !== null ? difference : '—'}
+        {difference !== null ? difference.toFixed(1) : '—'}
       </td>
       <td
         className={`imp-regule hidden px-2 py-2 text-center text-sm align-top print:border print:border-gray-500 print:py-2 ${differenceClass}`}
       >
-        {difference !== null ? difference : '—'}
+        {difference !== null ? difference.toFixed(1) : '—'}
       </td>
 
       <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap print:hidden">
