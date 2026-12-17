@@ -25,7 +25,9 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
 
   const nComptee = comptee === '' ? null : Number(comptee)
   const nDispo = dispo === '' ? null : Number(dispo)
-  const difference = nComptee !== null && nDispo !== null ? nComptee - nDispo : null
+  const difference = nComptee !== null && nDispo !== null
+    ? Math.round((nComptee - nDispo) * 10) / 10
+    : null
 
   const sauvegarder = (nouvelleComptee: string, nouvelleDispo: string) => {
     startTransition(() => {
