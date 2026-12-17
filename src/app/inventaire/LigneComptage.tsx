@@ -25,9 +25,7 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
 
   const nComptee = comptee === '' ? null : Number(comptee)
   const nDispo = dispo === '' ? null : Number(dispo)
-  const difference = nComptee !== null && nDispo !== null
-    ? Math.round((nComptee - nDispo) * 10) / 10
-    : null
+  const difference = nComptee !== null && nDispo !== null ? nComptee - nDispo : null
 
   const sauvegarder = (nouvelleComptee: string, nouvelleDispo: string) => {
     startTransition(() => {
@@ -125,12 +123,12 @@ export default function LigneComptage({ ligne, surstock }: { ligne: Ligne; surst
         {nDispo !== null ? nDispo : '—'}
       </td>
       <td className={`px-3 py-2 text-sm text-center print:hidden ${differenceClass}`}>
-        {difference !== null ? difference.toFixed(1) : '—'}
+        {difference !== null ? difference.toFixed(2) : '—'}
       </td>
       <td
         className={`imp-regule hidden px-2 py-2 text-center text-sm align-top print:border print:border-gray-500 print:py-2 ${differenceClass}`}
       >
-        {difference !== null ? difference.toFixed(1) : '—'}
+        {difference !== null ? difference.toFixed(2) : '—'}
       </td>
 
       <td className="px-3 py-2 text-sm text-[#ADA695] whitespace-nowrap print:hidden">
