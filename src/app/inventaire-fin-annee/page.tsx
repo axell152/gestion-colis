@@ -12,6 +12,7 @@ import RechercheProduit from '../inventaire/RechercheProduit'
 import FeuilleInventaire from '../inventaire/FeuilleInventaire'
 import { surstockParCode } from '@/lib/surstock'
 import { libelleDepot } from '@/lib/site'
+import FiltreZoneFinAnnee from './FiltreZoneFinAnnee'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +29,18 @@ export default async function InventaireFinAnneePage() {
     ? await surstockParCode(inventaire.lignes.map((ligne) => ligne.code))
     : {}
 
+  const zones = inventaire
+  ? Array.from(
+      new Set(
+        inventaire.lignes.map(
+          (ligne) => (ligne.emplacement ?? 'Sans zone').trim().split(/\s+/)[0]
+        )
+      )
+    ).sort((a, b) =>
+      a.localeCompare(b, 'fr', { numeric: true, sensitivity: 'base' })
+    )
+  : []
+  
   return (
     <main className="inventaire-fin-annee-print max-w-6xl mx-auto px-4 py-6 space-y-6">
       <div className="print:hidden">
@@ -68,6 +81,14 @@ export default async function InventaireFinAnneePage() {
           <p className="text-sm text-[#ADA695] print:hidden">
             Généré le {inventaire.date.toLocaleDateString('fr-FR')} — {inventaire.lignes.length} référence(s)
           </p>
+          {inventaire && (
+  <div className="print:hidden">
+    <FiltreZoneFinAnnee
+      zones={zones}
+      total={inventaire.lignes.length}
+    />
+  </div>
+)}
           <FeuilleInventaire
             inventaire={inventaire}
             depot={depot}
