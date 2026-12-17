@@ -204,7 +204,7 @@ export default function FeuilleInventaire({
         titre={titre}
       />
 
-      <div className="overflow-x-auto rounded-xl border border-[#EAE4D9] print:overflow-visible print:rounded-none print:border-0">
+      <div className={`overflow-x-auto rounded-xl border border-[#EAE4D9] print:overflow-visible print:rounded-none print:border-0 ${regrouperParZone ? 'w-[calc(100%+120px)] max-w-none' : ''}`}>
         <table className="w-full print:table-fixed print:border-collapse print:border print:border-black">
           <thead className="bg-[#F5F1EA] text-left text-xs uppercase text-[#ADA695] print:bg-gray-200 print:text-[10px] print:text-black">
             <tr>
