@@ -12,18 +12,22 @@ export async function importerArticles(lignes: LigneImport[], appliquer: boolean
 
     if (appliquer) {
       const renommes = majColis ? plan.modifications.filter((m) => m.avant.libelle !== m.apres.libelle) : []
-      // Une seule transaction : en cas d'échec, rien n'est modifié
+      // Écritures groupées (quelques requêtes, et non une par article), en une seule transaction
+      const modifies = JSON.stringify(plan.modifications.map((m) => m.apres))
+      const nouveauxLibelles = JSON.stringify(renommes.map((m) => m.apres))
       await prisma.$transaction([
         prisma.referenceCatalogue.createMany({ data: plan.creations }),
-        ...plan.modifications.map(({ apres: { code, ...data } }) =>
-          prisma.referenceCatalogue.update({ where: { code }, data })
-        ),
-        ...renommes.map(({ apres }) =>
-          prisma.colis.updateMany({
-            where: { reference: apres.code, statut: 'EN_STOCK' },
-            data: { designation: apres.libelle },
-          })
-        ),
+        prisma.$executeRaw`
+          UPDATE "ReferenceCatalogue" r
+          SET libelle = v.libelle, emplacement = v.emplacement, service = v.service, famille = v.famille
+          FROM jsonb_to_recordset(${modifies}::jsonb)
+            AS v(code text, libelle text, emplacement text, service text, famille text)
+          WHERE r.code = v.code`,
+        prisma.$executeRaw`
+          UPDATE "Colis" c
+          SET designation = v.libelle, "updatedAt" = (now() AT TIME ZONE 'UTC')
+          FROM jsonb_to_recordset(${nouveauxLibelles}::jsonb) AS v(code text, libelle text)
+          WHERE c.reference = v.code AND c.statut = 'EN_STOCK'`,
       ])
       revalidatePath('/articles')
       revalidatePath('/inventaire')

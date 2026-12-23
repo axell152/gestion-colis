@@ -17,19 +17,30 @@ export async function actualiserInventaireFinAnnee() {
     const plan = planifierActualisation(inventaire.lignes, references)
     const anciennes = new Map(inventaire.lignes.map((l) => [l.id, l]))
 
+    const lignes = plan.triees.map((l, ordre) => ({ ...l, ordre }))
+    const nouvelles = lignes.flatMap(({ id, code, libelle, emplacement, service, ordre }) =>
+      id ? [] : [{ code, libelle, emplacement, service, ordre, inventaireId: inventaire.id }]
+    )
+    const modifiees = JSON.stringify(
+      lignes.filter((l) => {
+        const a = l.id ? anciennes.get(l.id) : undefined
+        return a && (['libelle', 'emplacement', 'service', 'ordre'] as const).some((c) => a[c] !== l[c])
+      })
+    )
+
+    // Écritures groupées : les quantités ne figurent dans aucune de ces mises à jour
     await prisma.$transaction([
       // La condition sur les quantités protège une saisie faite au même moment
       prisma.ligneInventaireTournant.deleteMany({
         where: { id: { in: plan.aRetirer }, quantiteComptee: null, quantiteDispo: null },
       }),
-      ...plan.triees.flatMap(({ id, code, libelle, emplacement, service }, ordre) => {
-        const data = { libelle, emplacement, service, ordre }
-        if (!id) return [prisma.ligneInventaireTournant.create({ data: { ...data, code, inventaireId: inventaire.id } })]
-        const a = anciennes.get(id)!
-        const identique =
-          a.libelle === libelle && a.emplacement === emplacement && a.service === service && a.ordre === ordre
-        return identique ? [] : [prisma.ligneInventaireTournant.update({ where: { id }, data })]
-      }),
+      prisma.ligneInventaireTournant.createMany({ data: nouvelles }),
+      prisma.$executeRaw`
+        UPDATE "LigneInventaireTournant" l
+        SET libelle = v.libelle, emplacement = v.emplacement, service = v.service, ordre = v.ordre
+        FROM jsonb_to_recordset(${modifiees}::jsonb)
+          AS v(id text, libelle text, emplacement text, service text, ordre int)
+        WHERE l.id = v.id`,
     ])
 
     revalidatePath('/inventaire-fin-annee')
