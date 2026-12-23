@@ -13,8 +13,10 @@ import FeuilleInventaire from '../inventaire/FeuilleInventaire'
 import { surstockParCode } from '@/lib/surstock'
 import { libelleDepot } from '@/lib/site'
 import FiltreZoneFinAnnee from './FiltreZoneFinAnnee'
+import BoutonActualiser from './BoutonActualiser'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 export async function generateMetadata() {
   return { title: `Inventaire de fin d'année - ${libelleDepot()}` }
@@ -53,6 +55,7 @@ export default async function InventaireFinAnneePage() {
 
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BoutonGenererFinAnnee dejaUnInventaire={inventaire !== null} />
+        {inventaire && <BoutonActualiser />}
         {inventaire && (
           <ImpressionSelectionFinAnnee
             emplacements={inventaire.lignes.map((ligne) => ligne.emplacement ?? '')}
