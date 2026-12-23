@@ -14,6 +14,7 @@ import { surstockParCode } from '@/lib/surstock'
 import { libelleDepot } from '@/lib/site'
 import FiltreZoneFinAnnee from './FiltreZoneFinAnnee'
 import BoutonActualiser from './BoutonActualiser'
+import BoutonAvancement from './BoutonAvancement'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -55,6 +56,7 @@ export default async function InventaireFinAnneePage() {
 
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <BoutonGenererFinAnnee dejaUnInventaire={inventaire !== null} />
+        {inventaire && <BoutonAvancement />}
         {inventaire && <BoutonActualiser />}
         {inventaire && (
           <ImpressionSelectionFinAnnee
