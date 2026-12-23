@@ -6,7 +6,7 @@ const TITRES = ['Code', 'Libellé', 'Emplacement', 'Service', 'Famille']
 const ALIAS: Record<string, (typeof COLONNES)[number]> = {
   code: 'code', reference: 'code', libelle: 'libelle', designation: 'libelle',
   emplacement: 'emplacement', service: 'service', famille: 'famille',
-  'code article': 'code', article: 'code', 'libelle article': 'libelle',
+  'code article': 'code', article: 'code', 'libelle article': 'libelle', neg: 'service',
 }
 const normaliser = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
 
