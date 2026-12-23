@@ -1,11 +1,13 @@
 // Règles de l'import Excel des articles (sans accès à la base, donc testables).
 // Case vide = valeur inchangée ; "-" = effacer (emplacement, service, famille).
+// En mode « remplacer » (CEGID fait foi), une case vide efface l'emplacement et le service,
+// et les articles absents du fichier sont proposés à la suppression.
 
 export type Champs = { libelle: string; emplacement: string | null; service: string | null; famille: string | null }
 export type Article = Champs & { code: string }
 export type LigneImport = { ligne: number; code: string } & Partial<Record<keyof Champs, string>>
 
-export function planifierImport(existants: Article[], lignes: LigneImport[]) {
+export function planifierImport(existants: Article[], lignes: LigneImport[], remplacer = false) {
   const parCode = new Map(existants.map((a) => [a.code.toUpperCase(), a]))
   const vus = new Set<string>()
   const creations: Article[] = []
@@ -22,14 +24,15 @@ export function planifierImport(existants: Article[], lignes: LigneImport[]) {
     vus.add(code)
 
     const avant = parCode.get(code)
-    const lire = (saisie: string | undefined, actuel: string | null) => {
+    const lire = (saisie: string | undefined, actuel: string | null, videEfface = false) => {
+      if (videEfface && saisie !== undefined && !saisie.trim()) return null
       const v = (saisie ?? '').trim()
       return v === '' ? actuel : v === '-' ? null : v.toUpperCase().replace(/\s+/g, ' ')
     }
     const libelle = (l.libelle ?? '').trim() || avant?.libelle || ''
-    const emplacement = lire(l.emplacement, avant?.emplacement ?? null)
+    const emplacement = lire(l.emplacement, avant?.emplacement ?? null, remplacer)
     // Sans emplacement, pas de service (même règle que la saisie à la main)
-    const service = emplacement ? lire(l.service, avant?.service ?? null) : null
+    const service = emplacement ? lire(l.service, avant?.service ?? null, remplacer) : null
     const famille = lire(l.famille, avant?.famille ?? null)?.replace(/ /g, '-') ?? null
 
     if (!libelle || libelle === '-') { refuser('libellé manquant'); continue }
@@ -47,5 +50,7 @@ export function planifierImport(existants: Article[], lignes: LigneImport[]) {
       modifications.push({ avant, apres })
     else inchanges++
   }
-  return { creations, modifications, erreurs, inchanges }
+  // Une ligne refusée reste « présente » : son article n'est pas supprimé
+  const suppressions = remplacer && vus.size > 0 ? existants.filter((a) => !vus.has(a.code.toUpperCase())) : []
+  return { creations, modifications, suppressions, erreurs, inchanges }
 }

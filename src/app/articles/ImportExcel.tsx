@@ -13,6 +13,7 @@ export default function ImportExcel({ articles }: { articles: Article[] }) {
   const [bilan, setBilan] = useState<Bilan | null>(null)
   const [fait, setFait] = useState(false)
   const [majColis, setMajColis] = useState(true)
+  const [remplacer, setRemplacer] = useState(true)
   const [erreur, setErreur] = useState('')
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
@@ -33,27 +34,40 @@ export default function ImportExcel({ articles }: { articles: Article[] }) {
         const contenu = await fichier.arrayBuffer()
         const lues = /\.csv$/i.test(fichier.name) ? lireCsv(contenu) : await lireExcel(contenu)
         setLignes(lues)
-        setBilan(await importerArticles(lues, false, false))
+        setBilan(await importerArticles(lues, false, false, remplacer))
       } catch (e) {
         setErreur(e instanceof Error ? e.message : 'Fichier illisible.')
       }
     })
   }
 
-  const appliquer = () =>
+  const changerMode = (valeur: boolean) => {
+    setRemplacer(valeur); setBilan(null); setFait(false)
+    if (lignes) startTransition(async () => setBilan(await importerArticles(lignes, false, false, valeur)))
+  }
+
+  const appliquer = async () => {
+    if (!lignes || !bilan?.ok) return
+    if (bilan.nbSuppressions > 0 && !window.confirm(`${bilan.nbSuppressions} article(s) vont être supprimés. Continuer ?`))
+      return
+    await telecharger() // copie de la liste actuelle, au cas où
     startTransition(async () => {
-      if (!lignes) return
-      const r = await importerArticles(lignes, true, majColis)
+      const r = await importerArticles(lignes, true, majColis, remplacer)
       setBilan(r)
       if (r.ok) { setFait(true); setLignes(null); router.refresh() }
     })
+  }
 
   return (
     <div className="mt-3 space-y-3 text-sm text-[#1A1A1A]">
-      <p>
-        Téléchargez la liste, modifiez-la dans Excel, puis importez-la. Une case vide ne change rien, « - » efface
-        l’emplacement, le service ou la famille. Les articles absents du fichier sont conservés.
-      </p>
+      <label className="flex items-start gap-2">
+        <input type="checkbox" checked={remplacer} disabled={isPending} onChange={(e) => changerMode(e.target.checked)} />
+        <span>
+          <strong>Le fichier fait foi (export CEGID complet).</strong> Une case vide efface l’emplacement ou le
+          service, et les articles absents du fichier sont supprimés, sauf s’ils ont des colis en stock. Décochez
+          pour un fichier partiel.
+        </span>
+      </label>
       <button type="button" onClick={telecharger} className="px-4 py-2 font-semibold rounded-lg border border-[#D9D2C4]">
         Télécharger la liste (.xlsx)
       </button>
@@ -78,12 +92,17 @@ export default function ImportExcel({ articles }: { articles: Article[] }) {
             {bilan.nbModifications} modification(s), {bilan.inchanges} inchangé(s), {bilan.erreurs.length} ligne(s)
             ignorée(s).
           </p>
+          {remplacer && (
+            <p className="font-semibold text-[#C00000]">
+              {bilan.nbSuppressions} suppression(s). {bilan.nbConserves} article(s) absent(s) conservé(s) car en stock.
+            </p>
+          )}
           {bilan.erreurs.length > 0 && (
             <ul className="max-h-40 overflow-auto text-[#C00000]">
               {bilan.erreurs.map((m) => <li key={m}>{m}</li>)}
             </ul>
           )}
-          {!fait && bilan.nbCreations + bilan.nbModifications > 0 && (
+          {!fait && bilan.nbCreations + bilan.nbModifications + bilan.nbSuppressions > 0 && (
             <>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={majColis} onChange={(e) => setMajColis(e.target.checked)} />
